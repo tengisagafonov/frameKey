@@ -1,4 +1,5 @@
 import { Controller, Get, Module } from "@nestjs/common";
+import { AuthModule } from "./auth/auth.module";
 import { BrandModule } from "./brand/brand.module";
 import { BrochureModule } from "./brochure/brochure.module";
 import { CopyModule } from "./copy/copy.module";
@@ -21,6 +22,7 @@ class HealthController {
 
 @Module({
   imports: [
+    AuthModule,
     DbModule,
     StateModule,
     ProjectsModule,
