@@ -1,6 +1,6 @@
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "react-router";
+import { useNavigate } from "react-router";
 import { Menu, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,7 +30,7 @@ export function AppHeader({
   search?: string;
   onSearchChange?: (value: string) => void;
 }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const brandKit = useFrameKey((s) => s.brandKit);
   const resetDemo = useFrameKey((s) => s.resetDemo);
 
@@ -59,7 +59,7 @@ export function AppHeader({
         </SheetContent>
       </Sheet>
 
-      <Link href="/projects" className="lg:hidden">
+      <Link to="/projects" className="lg:hidden">
         <Logo showMark={false} />
       </Link>
 
@@ -82,7 +82,7 @@ export function AppHeader({
       )}
 
       <div className="ml-auto flex items-center gap-2">
-        <Button onClick={() => router.push("/projects/new")} className="h-9">
+        <Button onClick={() => navigate("/projects/new")} className="h-9">
           <Plus className="size-4" aria-hidden />
           <span className="hidden sm:inline">New property</span>
         </Button>
@@ -106,22 +106,22 @@ export function AppHeader({
               </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push("/brand-kit")}>
+            <DropdownMenuItem onClick={() => navigate("/brand-kit")}>
               Brand Kit
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push("/settings")}>
+            <DropdownMenuItem onClick={() => navigate("/settings")}>
               Settings
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
                 resetDemo();
-                router.push("/projects");
+                navigate("/projects");
               }}
             >
               Reset prototype data
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push("/login")}>
+            <DropdownMenuItem onClick={() => navigate("/login")}>
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>

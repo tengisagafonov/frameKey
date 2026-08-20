@@ -1,5 +1,5 @@
 
-import Link from "next/link";
+import { Link } from "react-router";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import { AssetStatusBadge } from "./status-badge";
 import type { AssetStatus } from "@/lib/types";
@@ -17,7 +17,7 @@ export function AssetCard({
   countLabel,
   status,
   previewSrcs = [],
-  href,
+  to,
   className,
 }: {
   title: string;
@@ -26,14 +26,14 @@ export function AssetCard({
   countLabel: string;
   status: AssetStatus;
   previewSrcs?: string[];
-  href: string;
+  to: string;
   className?: string;
 }) {
   const previews = previewSrcs.slice(0, 3);
 
   return (
     <Link
-      href={href}
+      to={to}
       className={cn(
         "group flex flex-col overflow-hidden rounded-lg border border-hairline bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none",
         className,

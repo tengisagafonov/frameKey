@@ -1,5 +1,5 @@
 
-import Link from "next/link";
+import { Link } from "react-router";
 import { ImageOff, Layers } from "lucide-react";
 import { StatusBadge } from "./status-badge";
 import { formatProjectPrice, formatRelative } from "@/lib/format";
@@ -28,7 +28,7 @@ export function ProjectCard({
 
   return (
     <Link
-      href={`/projects/${project.id}`}
+      to={`/projects/${project.id}`}
       className="group block overflow-hidden rounded-lg border border-hairline bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none"
     >
       <div className="relative aspect-4/3 overflow-hidden bg-sunken">

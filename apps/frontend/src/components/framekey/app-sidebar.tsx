@@ -1,6 +1,6 @@
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "react-router";
+import { useLocation } from "react-router";
 import {
   Download,
   Home,
@@ -27,7 +27,7 @@ const NAV: NavItem[] = [
 ];
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
 
   return (
     <nav className="flex flex-col gap-0.5">
@@ -37,7 +37,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         return (
           <Link
             key={item.href}
-            href={item.href}
+            to={item.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
@@ -60,7 +60,7 @@ export function AppSidebar() {
   return (
     <aside className="hidden w-56 shrink-0 flex-col border-r border-hairline bg-surface lg:flex">
       <div className="flex h-14 items-center border-b border-hairline px-4">
-        <Link href="/projects" className="focus-visible:outline-none">
+        <Link to="/projects" className="focus-visible:outline-none">
           <Logo />
         </Link>
       </div>

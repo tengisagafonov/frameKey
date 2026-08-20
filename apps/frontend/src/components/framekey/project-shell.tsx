@@ -1,6 +1,6 @@
 
-import Link from "next/link";
-import { usePathname, useParams } from "next/navigation";
+import { Link } from "react-router";
+import { useLocation, useParams } from "react-router";
 import {
   ArrowLeft,
   Archive,
@@ -40,7 +40,7 @@ const TABS = [
 
 export function useProjectId(): string {
   const params = useParams<{ id: string }>();
-  return params.id;
+  return params.id!;
 }
 
 /**
@@ -56,7 +56,7 @@ export function ProjectShell({
   onExport?: () => void;
 }) {
   const id = useProjectId();
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const hydrated = useHydrated();
   const project = useFrameKey((s) => s.projects.find((p) => p.id === id));
   const archiveProject = useFrameKey((s) => s.archiveProject);
@@ -88,7 +88,7 @@ export function ProjectShell({
               It may have been deleted, or the link is out of date.
             </p>
             <Button asChild className="mt-6">
-              <Link href="/projects">Back to properties</Link>
+              <Link to="/projects">Back to properties</Link>
             </Button>
           </div>
         </main>
@@ -105,7 +105,7 @@ export function ProjectShell({
       <div className="border-b border-hairline bg-surface">
         <div className="mx-auto w-full max-w-[1400px] px-4 pt-4 sm:px-6 lg:px-8">
           <Link
-            href="/projects"
+            to="/projects"
             className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="size-3.5" aria-hidden />
@@ -146,7 +146,7 @@ export function ProjectShell({
                 </Button>
               ) : (
                 <Button variant="outline" className="h-9" asChild>
-                  <Link href={`${base}/exports`}>
+                  <Link to={`${base}/exports`}>
                     <Download className="size-4" aria-hidden />
                     Export
                   </Link>
@@ -211,7 +211,7 @@ export function ProjectShell({
               return (
                 <Link
                   key={tab.label}
-                  href={href}
+                  to={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "border-b-2 px-3 py-2.5 text-[14px] whitespace-nowrap transition-colors",
