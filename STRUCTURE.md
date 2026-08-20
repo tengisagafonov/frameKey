@@ -28,25 +28,34 @@ npm install
 npm run dev
 ```
 
-Открыть `http://localhost:3000`. Сервер живёт, пока запущена команда; после
-перезагрузки машины его нужно поднять заново.
+Поднимаются два приложения: фронтенд `http://localhost:5173` (React SPA,
+Vite + React Router) и бэкенд `http://localhost:3001/api` (NestJS). Vite
+проксирует `/api` и `/uploads` на бэкенд, так что открывать нужно 5173.
 
-Стек: Next.js 16 (App Router), TypeScript, Tailwind v4, shadcn/ui, Zustand,
-React Hook Form + Zod, lucide-react.
+Структура репозитория:
+
+```
+apps/frontend/   — React SPA: экраны, компоненты, тонкий API-клиент
+apps/backend/    — NestJS REST API: вся бизнес-логика и хранение
+packages/shared/ — доменные типы и математика прогресса генерации
+```
+
+Стек: React 19 + Vite + React Router 7, NestJS 11, TypeScript, Tailwind v4,
+shadcn/ui, Zustand, React Hook Form + Zod, lucide-react.
 
 ## 3. Где хранятся данные
 
-Целиком в браузере, в `localStorage` (ключ `framekey-prototype-v1`). Наружу
-ничего не уходит.
+На бэкенде: `apps/backend/data/db.json` (снапшот состояния, пишется с
+debounce) и `apps/backend/data/uploads/` (загруженные фотографии как обычные
+файлы, раздаются по `/uploads/...`). Папка в `.gitignore`.
 
-Два следствия:
+Слой хранения спрятан за `DbService` (`apps/backend/src/db/db.service.ts`) —
+это место, куда позже подключается Supabase (Postgres + Storage) без
+изменения контроллеров и сервисов.
 
-- загруженные фотографии переживают перезагрузку страницы — интерфейс ведёт себя
-  как настоящий продукт, а не как демо, которое сбрасывается на каждый F5;
-- чистка данных браузера стирает всё и возвращает исходные шесть демо-объектов.
-
-Сбросить вручную: меню профиля справа сверху → «Reset prototype data», либо
-Settings → «Reset to the sample properties».
+Данные переживают и перезагрузку страницы, и рестарт сервера. Сбросить:
+меню профиля справа сверху → «Reset prototype data», либо Settings →
+«Reset to the sample properties» (эндпоинт `POST /api/demo/reset`).
 
 ## 4. Что настоящее, а что имитация
 
@@ -70,10 +79,12 @@ Settings → «Reset to the sample properties».
 увидеть правду, а не начатую заново анимацию. Требование брифа §16. Проверено:
 32% → уход на дашборд → 88% при возврате, включая полную перезагрузку страницы.
 
-Код: `src/lib/generation/stages.ts` (математика прогресса),
-`src/lib/generation/compose.ts` (что появляется по завершении),
-`reconcileJobs()` в `src/lib/store/index.ts` (досчёт прогонов, завершившихся,
-пока пользователь был в другом месте).
+Код: `packages/shared/src/stages.ts` (математика прогресса — общая для
+фронта и бэка), `apps/backend/src/domain/compose.ts` (что появляется по
+завершении), `GenerationService.reconcile()` в
+`apps/backend/src/generation/generation.service.ts` (досчёт прогонов на
+сервере: при каждом чтении состояния и по таймеру). Теперь «ушёл и вернулся —
+прогресс честный» работает даже между разными браузерами.
 
 ---
 

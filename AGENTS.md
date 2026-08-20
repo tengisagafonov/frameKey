@@ -1,9 +1,14 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# FrameKey — правила для агентов
 
-# This is NOT the Next.js you know
+Монорепо (npm workspaces): `apps/frontend` — React SPA на Vite + React Router
+(только UI, никакой бизнес-логики), `apps/backend` — NestJS REST API (вся
+логика и хранение), `packages/shared` — доменные типы и общий код.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+- Бизнес-логика живёт только в `apps/backend`; фронтенд ходит в API через
+  тонкий клиент (`apps/frontend/src/lib/api.ts`) и Zustand-стор.
+- Общие типы меняются в `packages/shared` и нигде больше; после правок пакет
+  пересобирается (`npm run build -w @framekey/shared`).
+- Состояние бэкенда — `apps/backend/data/` (в .gitignore). Слой хранения за
+  `DbService`; планируемая замена — Supabase.
+- Запуск: `npm run dev` в корне (frontend 5173, backend 3001). Тесты:
+  `npm test` (vitest + supertest в apps/backend).
