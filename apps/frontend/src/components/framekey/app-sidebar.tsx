@@ -5,10 +5,13 @@ import {
   Download,
   Home,
   LayoutTemplate,
+  LogOut,
   Palette,
   Settings,
   type LucideIcon,
 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 
@@ -69,11 +72,29 @@ export function AppSidebar() {
         <SidebarNav />
       </div>
 
-      <div className="border-t border-hairline p-3">
-        <p className="text-[11px] leading-relaxed text-ink-muted">
-          Prototype — generation is simulated and no data leaves this browser.
-        </p>
-      </div>
+      <SidebarUser />
     </aside>
+  );
+}
+
+export function SidebarUser() {
+  const { session } = useAuth();
+  const email = session?.user.email;
+
+  return (
+    <div className="flex items-center justify-between gap-2 border-t border-hairline p-3">
+      <p className="min-w-0 truncate text-[12px] text-ink-muted" title={email}>
+        {email}
+      </p>
+      <button
+        type="button"
+        onClick={() => void supabase.auth.signOut()}
+        className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-ink-muted transition-colors hover:bg-sunken/60 hover:text-ink"
+        aria-label="Sign out"
+      >
+        <LogOut className="size-3.5" aria-hidden />
+        Sign out
+      </button>
+    </div>
   );
 }

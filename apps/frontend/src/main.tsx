@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider, useAuth } from "@/lib/auth";
 import AppLayout from "@/routes/app-layout";
 import BrandKitPage from "@/routes/brand-kit";
 import ExportsPage from "@/routes/exports";
@@ -15,15 +16,49 @@ import ProjectPhotosPage from "@/routes/project-photos";
 import ProjectSocialPage from "@/routes/project-social";
 import ProjectsPage from "@/routes/projects";
 import ProjectsNewPage from "@/routes/projects-new";
+import RegisterPage from "@/routes/register";
 import SettingsPage from "@/routes/settings";
 import TemplatesPage from "@/routes/templates";
 import "@/styles/globals.css";
 
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { session, loading } = useAuth();
+  if (loading) return null;
+  if (!session) return <Navigate to="/login" replace />;
+  return children;
+}
+
+function GuestOnly({ children }: { children: React.ReactNode }) {
+  const { session, loading } = useAuth();
+  if (loading) return null;
+  if (session) return <Navigate to="/projects" replace />;
+  return children;
+}
+
 const router = createBrowserRouter([
   { path: "/", element: <Navigate to="/projects" replace /> },
-  { path: "/login", element: <LoginPage /> },
   {
-    element: <AppLayout />,
+    path: "/login",
+    element: (
+      <GuestOnly>
+        <LoginPage />
+      </GuestOnly>
+    ),
+  },
+  {
+    path: "/register",
+    element: (
+      <GuestOnly>
+        <RegisterPage />
+      </GuestOnly>
+    ),
+  },
+  {
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
     children: [
       { path: "/projects", element: <ProjectsPage /> },
       { path: "/projects/new", element: <ProjectsNewPage /> },
@@ -44,7 +79,9 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
-    <Toaster position="bottom-right" />
+    <AuthProvider>
+      <RouterProvider router={router} />
+      <Toaster position="bottom-right" />
+    </AuthProvider>
   </StrictMode>,
 );
