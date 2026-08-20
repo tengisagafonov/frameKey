@@ -1,4 +1,15 @@
 import { Controller, Get, Module } from "@nestjs/common";
+import { BrandModule } from "./brand/brand.module";
+import { BrochureModule } from "./brochure/brochure.module";
+import { CopyModule } from "./copy/copy.module";
+import { DbModule } from "./db/db.module";
+import { DemoModule } from "./demo/demo.module";
+import { ExportsModule } from "./exports/exports.module";
+import { GenerationModule } from "./generation/generation.module";
+import { PhotosModule } from "./photos/photos.module";
+import { ProjectsModule } from "./projects/projects.module";
+import { SocialModule } from "./social/social.module";
+import { StateModule } from "./state/state.module";
 
 @Controller("health")
 class HealthController {
@@ -9,6 +20,19 @@ class HealthController {
 }
 
 @Module({
+  imports: [
+    DbModule,
+    StateModule,
+    ProjectsModule,
+    PhotosModule,
+    GenerationModule,
+    CopyModule,
+    SocialModule,
+    BrochureModule,
+    ExportsModule,
+    BrandModule,
+    DemoModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}
