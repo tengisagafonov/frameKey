@@ -69,6 +69,7 @@ export function readImageFile(file: File): Promise<DraftPhotoInput> {
 
       img.onload = () =>
         resolve({
+          file,
           dataUrl,
           category: suggestCategory(file.name),
           width: img.naturalWidth,
@@ -80,6 +81,7 @@ export function readImageFile(file: File): Promise<DraftPhotoInput> {
       // keep it with unknown dimensions so the user still sees it listed.
       img.onerror = () =>
         resolve({
+          file,
           dataUrl,
           category: suggestCategory(file.name),
           width: 0,

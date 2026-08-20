@@ -81,7 +81,7 @@ export default function NewPropertyPage() {
     setStep((s) => Math.min(STEPS.length - 1, s + 1));
   }
 
-  function generate() {
+  async function generate() {
     if (draft.outputs.length === 0) {
       toast.error("Choose at least one format to generate.");
       setStep(2);
@@ -95,7 +95,7 @@ export default function NewPropertyPage() {
       ...draft.photos.filter((_, i) => i !== coverIndex),
     ];
 
-    const id = createProject(
+    const id = await createProject(
       {
         name: draft.details.name,
         address: draft.details.address,

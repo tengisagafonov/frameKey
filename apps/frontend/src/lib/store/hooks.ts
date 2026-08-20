@@ -1,26 +1,9 @@
-
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useFrameKey } from "./index";
 
-function subscribeToHydration(onChange: () => void): () => void {
-  // On the server zustand skips the persist middleware entirely, so there is
-  // nothing to subscribe to.
-  return useFrameKey.persist?.onFinishHydration(onChange) ?? (() => {});
-}
-
-/**
- * True once the persisted store has been read from localStorage.
- *
- * The server snapshot is always false, so the first client paint matches the
- * markup the server produced; the client snapshot reports the real state and
- * the subscription re-renders when hydration finishes.
- */
+/** True once the first state snapshot has arrived from the backend. */
 export function useHydrated(): boolean {
-  return useSyncExternalStore(
-    subscribeToHydration,
-    () => useFrameKey.persist?.hasHydrated() ?? true,
-    () => false,
-  );
+  return useFrameKey((s) => s.hydrated);
 }
 
 /**
@@ -42,17 +25,23 @@ export function useClock(active: boolean, intervalMs = 400): number {
 }
 
 /**
- * Settles finished runs on mount and then periodically, so a campaign that
- * completed while the user was on another screen lands as soon as they return.
+ * Keeps the local snapshot in step with the server: refetches on focus, and
+ * polls while a run is in flight so its completion lands as it happens.
+ * The server settles finished runs on every read.
  */
 export function useJobReconciler(): void {
   const reconcile = useFrameKey((s) => s.reconcileJobs);
-  const hydrated = useHydrated();
+  const generating = useFrameKey((s) => s.jobs.some((j) => !j.settledAt));
 
   useEffect(() => {
-    if (!hydrated) return;
     reconcile();
+    window.addEventListener("focus", reconcile);
+    return () => window.removeEventListener("focus", reconcile);
+  }, [reconcile]);
+
+  useEffect(() => {
+    if (!generating) return;
     const id = window.setInterval(reconcile, 1000);
     return () => window.clearInterval(id);
-  }, [hydrated, reconcile]);
+  }, [generating, reconcile]);
 }

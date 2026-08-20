@@ -47,7 +47,7 @@ export function ExportPanel({
   onPrepare: (
     selection: ExportSelectionKey[],
     formats: ExportFormat[],
-  ) => PreparedExport;
+  ) => void;
   prepared: PreparedExport | null;
   onReset: () => void;
 }) {

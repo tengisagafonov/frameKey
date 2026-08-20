@@ -60,18 +60,16 @@ export default function ProjectExportsPage() {
                   prepared={prepared}
                   onReset={() => setPrepared(null)}
                   onPrepare={(selection, formats) => {
-                    const id = createExport(project.id, selection, formats);
-                    const job = useFrameKey
-                      .getState()
-                      .exports.find((e) => e.id === id)!;
-                    const result = {
-                      shareToken: job.shareToken,
-                      fileCount: job.fileCount,
-                      sizeLabel: job.sizeLabel,
-                    };
-                    setPrepared(result);
-                    toast.success("Package prepared");
-                    return result;
+                    void createExport(project.id, selection, formats).then(
+                      (job) => {
+                        setPrepared({
+                          shareToken: job.shareToken,
+                          fileCount: job.fileCount,
+                          sizeLabel: job.sizeLabel,
+                        });
+                        toast.success("Package prepared");
+                      },
+                    );
                   }}
                 />
               </div>
