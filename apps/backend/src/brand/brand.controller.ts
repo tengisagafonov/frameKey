@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Patch } from "@nestjs/common";
-import type { BrandKit } from "@framekey/shared";
+import type { BrandKit } from "../shared";
 import { DbService } from "../db/db.service";
 
 @Controller("brand-kit")

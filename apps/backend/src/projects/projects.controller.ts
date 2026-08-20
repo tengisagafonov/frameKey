@@ -8,7 +8,7 @@ import {
   Patch,
   Post,
 } from "@nestjs/common";
-import type { NewProjectInput, Project } from "@framekey/shared";
+import type { NewProjectInput, Project } from "../shared";
 import { DbService } from "../db/db.service";
 import { ProjectsService } from "./projects.service";
 

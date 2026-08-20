@@ -1,5 +1,5 @@
 import { Body, Controller, Injectable, Param, Patch, Post } from "@nestjs/common";
-import type { BrochureDoc } from "@framekey/shared";
+import type { BrochureDoc } from "../shared";
 import { DbService, DbState } from "../db/db.service";
 
 @Injectable()

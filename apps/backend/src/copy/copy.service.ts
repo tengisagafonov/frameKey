@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { CopyAsset } from "@framekey/shared";
+import type { CopyAsset } from "../shared";
 import { DbService, DbState } from "../db/db.service";
 import { composeCopyAssets } from "../domain/compose";
 import { nowIso } from "../domain/time";

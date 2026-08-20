@@ -19,7 +19,7 @@ import type {
   ProjectStatus,
   SocialAsset,
   Tone,
-} from "@framekey/shared";
+} from "@/lib/shared";
 import { apiGet, apiSend, apiUpload } from "@/lib/api";
 
 export type { NewProjectInput };

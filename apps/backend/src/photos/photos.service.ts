@@ -5,7 +5,7 @@ import {
 } from "@nestjs/common";
 import { writeFile, unlink } from "node:fs/promises";
 import { extname, join } from "node:path";
-import type { EditKind, Photo, PhotoUploadMeta } from "@framekey/shared";
+import type { EditKind, Photo, PhotoUploadMeta } from "../shared";
 import { DbService, DbState } from "../db/db.service";
 import { nowIso } from "../domain/time";
 

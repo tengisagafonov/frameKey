@@ -13,7 +13,7 @@ import type {
   Project,
   SocialAsset,
   CarouselSlide,
-} from "@framekey/shared";
+} from "../shared";
 import type { SeedCopy } from "./copywriting";
 import {
   ELMFIELD_COPY,

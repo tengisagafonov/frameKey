@@ -3,12 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "apps/*"
   ],
   "scripts": {
     "dev": "concurrently -n backend,frontend -c blue,green \"npm:dev -w backend\" \"npm:dev -w frontend\"",
-    "build": "npm run build -w @framekey/shared && npm run build -w backend && npm run build -w frontend",
+    "build": "npm run build -w backend && npm run build -w frontend",
     "test": "npm test -w backend"
   },
   "devDependencies": {

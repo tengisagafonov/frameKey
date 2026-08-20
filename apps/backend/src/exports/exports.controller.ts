@@ -10,7 +10,7 @@ import type {
   ExportFormat,
   ExportJob,
   ExportSelectionKey,
-} from "@framekey/shared";
+} from "../shared";
 import { DbService, DbState } from "../db/db.service";
 import { nowIso } from "../domain/time";
 

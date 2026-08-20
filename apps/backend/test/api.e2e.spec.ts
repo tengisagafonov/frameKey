@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TOTAL_DURATION } from "@framekey/shared";
+import { TOTAL_DURATION } from "../src/shared";
 import { AppModule } from "../src/app.module";
 import { AUTH_OPTIONS } from "../src/auth/auth.options";
 import { DbService } from "../src/db/db.service";

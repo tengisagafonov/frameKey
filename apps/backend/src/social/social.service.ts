@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { SocialAsset } from "@framekey/shared";
+import type { SocialAsset } from "../shared";
 import { DbService, DbState } from "../db/db.service";
 import { nowIso } from "../domain/time";
 

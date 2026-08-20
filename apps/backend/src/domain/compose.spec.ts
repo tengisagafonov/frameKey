@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Photo, Project } from "@framekey/shared";
+import type { Photo, Project } from "../shared";
 import { composeCopyAssets, composeSocialAssets, enhancePhoto } from "./compose";
 
 const project: Project = {

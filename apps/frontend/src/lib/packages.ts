@@ -1,1 +1,1 @@
-export * from "@framekey/shared";
+export * from "./shared";

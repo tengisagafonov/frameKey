@@ -10,7 +10,7 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FilesInterceptor } from "@nestjs/platform-express";
-import type { EditKind, Photo, PhotoUploadMeta } from "@framekey/shared";
+import type { EditKind, Photo, PhotoUploadMeta } from "../shared";
 import { PhotosService } from "./photos.service";
 
 @Controller()

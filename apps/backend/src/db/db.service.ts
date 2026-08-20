@@ -10,7 +10,7 @@ import type {
   Photo,
   Project,
   SocialAsset,
-} from "@framekey/shared";
+} from "../shared";
 import { buildSeed } from "../domain/seed";
 
 export interface DbState {

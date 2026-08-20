@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@framekey/shared": "*",
     "@hookform/resolvers": "^5.7.1",
     "@supabase/supabase-js": "2.112.3",
     "class-variance-authority": "^0.7.1",

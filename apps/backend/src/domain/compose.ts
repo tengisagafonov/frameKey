@@ -12,16 +12,16 @@ import type {
   Photo,
   Project,
   SocialAsset,
-} from "@framekey/shared";
+} from "../shared";
 import {
   formatArea,
   formatProjectPrice,
   listToProse,
-} from "@framekey/shared";
+} from "../shared";
 import {
   LISTING_TYPE_LABELS,
   PROPERTY_TYPE_LABELS,
-} from "@framekey/shared";
+} from "../shared";
 
 /**
  * Turns a finished run into actual assets.

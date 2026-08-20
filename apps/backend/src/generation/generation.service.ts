@@ -4,8 +4,8 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from "@nestjs/common";
-import { computeProgress } from "@framekey/shared";
-import type { GenerationJob } from "@framekey/shared";
+import { computeProgress } from "../shared";
+import type { GenerationJob } from "../shared";
 import { DbService, DbState } from "../db/db.service";
 import {
   composeBrochure,
