@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import AppLayout from "@/routes/app-layout";
 import BrandKitPage from "@/routes/brand-kit";
 import ExportsPage from "@/routes/exports";
+import HomePage from "@/routes/home";
 import KitchenSinkPage from "@/routes/kitchen-sink";
 import LoginPage from "@/routes/login";
 import ProjectBrochurePage from "@/routes/project-brochure";
@@ -36,7 +37,7 @@ function GuestOnly({ children }: { children: React.ReactNode }) {
 }
 
 const router = createBrowserRouter([
-  { path: "/", element: <Navigate to="/projects" replace /> },
+  { path: "/", element: <HomePage /> },
   {
     path: "/login",
     element: (
