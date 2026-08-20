@@ -28,8 +28,11 @@ export class SupabaseAuthGuard implements CanActivate {
       const { payload } = await jwtVerify(token, this.options.getKey, {
         issuer: this.options.issuer,
       });
+      if (typeof payload.sub !== "string" || payload.sub.length === 0) {
+        throw new UnauthorizedException();
+      }
       request.user = {
-        userId: String(payload.sub),
+        userId: payload.sub,
         email: typeof payload.email === "string" ? payload.email : undefined,
       };
       return true;

@@ -26,6 +26,7 @@ describe("SupabaseAuthGuard", () => {
     overrides?: Partial<{ issuer: string; expires: string }>,
   ) => Promise<string>;
   let signWithForeignKey: () => Promise<string>;
+  let signWithoutSubject: () => Promise<string>;
 
   beforeAll(async () => {
     const { publicKey, privateKey } = await generateKeyPair("ES256");
@@ -52,6 +53,13 @@ describe("SupabaseAuthGuard", () => {
         .setIssuedAt()
         .setExpirationTime("5m")
         .sign(foreign.privateKey);
+    signWithoutSubject = async () =>
+      new SignJWT({ email: "agent@example.com" })
+        .setProtectedHeader({ alg: "ES256", kid: "test-key" })
+        .setIssuer(ISSUER)
+        .setIssuedAt()
+        .setExpirationTime("5m")
+        .sign(privateKey);
   });
 
   it("accepts a valid token and attaches the user", async () => {
@@ -92,6 +100,14 @@ describe("SupabaseAuthGuard", () => {
   it("rejects a token from another issuer", async () => {
     const guard = new SupabaseAuthGuard(options);
     const token = await sign({ issuer: "https://evil.example.com/auth/v1" });
+    await expect(
+      guard.canActivate(contextFor({ headers: { authorization: `Bearer ${token}` } })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it("rejects a token without a subject claim", async () => {
+    const guard = new SupabaseAuthGuard(options);
+    const token = await signWithoutSubject();
     await expect(
       guard.canActivate(contextFor({ headers: { authorization: `Bearer ${token}` } })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
