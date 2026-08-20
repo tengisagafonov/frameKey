@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 933" width="1400" height="933">
+  <rect width="1400" height="933" fill="#f5f4f0"/>
+  <g stroke="#171717" fill="none" stroke-width="9">
+    <rect x="180" y="120" width="1040" height="700"/>
+    <path d="M620 120 V470 M180 470 H1220 M900 470 V820"/>
+  </g>
+  <g stroke="#f5f4f0" stroke-width="13">
+    <path d="M620 210 V300 M780 470 H880 M900 600 V690 M300 470 H400"/>
+  </g>
+  <g fill="none" stroke="#171717" stroke-width="4">
+    <path d="M620 300 A90 90 0 0 1 710 210"/>
+    <path d="M400 470 A80 80 0 0 0 400 550" />
+    <path d="M900 690 A70 70 0 0 0 970 690"/>
+  </g>
+  <g stroke="#171717" stroke-width="9">
+    <path d="M330 120 v-0 M330 111 h150"/>
+    <path d="M960 120 h150"/>
+  </g>
+  <g font-family="Geist, Inter, sans-serif" fill="#6b6b67" text-anchor="middle">
+    <text x="400" y="290" font-size="30" letter-spacing="2">RECEPTION</text>
+    <text x="400" y="330" font-size="24">5.2m x 4.1m</text>
+    <text x="920" y="290" font-size="30" letter-spacing="2">KITCHEN / DINING</text>
+    <text x="920" y="330" font-size="24">6.8m x 4.1m</text>
+    <text x="540" y="640" font-size="30" letter-spacing="2">BEDROOM 1</text>
+    <text x="540" y="680" font-size="24">4.6m x 3.8m</text>
+    <text x="1060" y="640" font-size="30" letter-spacing="2">BATH</text>
+    <text x="1060" y="680" font-size="24">2.6m x 2.2m</text>
+  </g>
+  <g font-family="Geist, Inter, sans-serif" fill="#171717">
+    <text x="180" y="880" font-size="30" letter-spacing="3">GROUND FLOOR — 1,420 SQ FT</text>
+  </g>
+  <text x="1220" y="880" font-size="22" font-family="Geist, Inter, sans-serif" fill="#6b6b67" text-anchor="end">Not to scale. Indicative only.</text>
+</svg>
