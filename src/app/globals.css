@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --font-sans: var(--fk-font-ui);
+  --font-mono: var(--fk-font-mono);
+  --font-display: var(--fk-font-display);
+
+  /* FrameKey palette, addressable as Tailwind utilities: bg-surface, text-ink… */
+  --color-canvas: var(--fk-bg);
+  --color-surface: var(--fk-surface);
+  --color-sunken: var(--fk-surface-sunken);
+  --color-ink: var(--fk-text);
+  --color-ink-muted: var(--fk-text-muted);
+  --color-hairline: var(--fk-border);
+  --color-hairline-strong: var(--fk-border-strong);
+  --color-graphite: var(--fk-surface-dark);
+  --color-lime: var(--fk-accent);
+  --color-lime-ink: var(--fk-accent-ink);
+
+  --color-success: var(--fk-success);
+  --color-success-bg: var(--fk-success-bg);
+  --color-warning: var(--fk-warning);
+  --color-warning-bg: var(--fk-warning-bg);
+  --color-danger: var(--fk-danger);
+  --color-danger-bg: var(--fk-danger-bg);
+  --color-info: var(--fk-info);
+  --color-info-bg: var(--fk-info-bg);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  --shadow-card: var(--fk-shadow-card);
+  --shadow-raised: var(--fk-shadow-raised);
+  --shadow-overlay: var(--fk-shadow-overlay);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    font-family: var(--fk-font-ui);
+  }
+
+  body {
+    @apply bg-canvas text-ink;
+    font-size: var(--fk-text-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  /* --------------------------------------------------------------------------
+     Display type — Jean-Luc.
+     The face has no lowercase, so text is uppercased in CSS to keep rendering
+     predictable regardless of what the copy says. Never below 20px: it turns to
+     mud. Body, labels and controls stay on the UI face.
+     ------------------------------------------------------------------------ */
+  .fk-display {
+    font-family: var(--fk-font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
+    line-height: 1.05;
+  }
+
+  .fk-page-title {
+    font-family: var(--fk-font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
+    line-height: 1.03;
+    font-size: var(--fk-text-page);
+  }
+
+  .fk-section-title {
+    font-family: var(--fk-font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
+    line-height: 1.08;
+    font-size: var(--fk-text-section);
+  }
+
+  .fk-card-title {
+    font-family: var(--fk-font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+    font-size: var(--fk-text-card);
+  }
+
+  /* Small meta type — UI face, not the display face. */
+  .fk-overline {
+    font-size: var(--fk-text-micro);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--fk-text-muted);
+  }
+}
+
+@layer utilities {
+  .fk-scroll-x {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fk-border-strong) transparent;
+  }
+
+  /* Simulated photo enhancement for the prototype. There is no model behind
+     this — it is a CSS filter standing in for a processed variant. */
+  .fk-enhanced {
+    filter: brightness(1.06) contrast(1.1) saturate(1.12);
+  }
+}
