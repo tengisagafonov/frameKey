@@ -320,9 +320,6 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
   };
 });
 
-/** Initial hydration — one snapshot read as soon as the module loads. */
-useFrameKey.getState().reconcileJobs();
-
 /* -------------------------------------------------------------------------- */
 /* Selectors                                                                   */
 /* -------------------------------------------------------------------------- */
