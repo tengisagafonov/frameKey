@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleSignIn } from "@/components/framekey/google-signin";
 import { Logo } from "@/components/framekey/logo";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
@@ -115,6 +116,8 @@ export default function RegisterPage() {
             {form.formState.isSubmitting ? "Creating account…" : "Create account"}
           </Button>
         </form>
+
+        <GoogleSignIn onError={setServerError} />
 
         <p className="mt-8 text-[13px] text-ink-muted">
           Already have an account?{" "}
