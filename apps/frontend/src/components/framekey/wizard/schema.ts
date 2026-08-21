@@ -1,6 +1,4 @@
 import { z } from "zod";
-import type { DraftPhotoInput } from "@/lib/store";
-import type { OutputKey, OutputPackage } from "@/lib/types";
 
 /**
  * Only the name is genuinely required.
@@ -37,37 +35,10 @@ export const detailsSchema = z.object({
 export type DetailsValues = z.input<typeof detailsSchema>;
 export type DetailsParsed = z.output<typeof detailsSchema>;
 
-export interface WizardDraft {
-  details: DetailsParsed;
-  photos: DraftPhotoInput[];
-  package: OutputPackage;
-  outputs: OutputKey[];
-  style: {
-    language: string;
-    tone: string;
-    visualStyle: string;
-    imageRatio: string;
-    includeLogo: boolean;
-    includeAgentDetails: boolean;
-  };
-}
-
 /** Splits the free-text features field into the list the record stores. */
 export function parseFeatures(raw: string): string[] {
   return raw
     .split(/[,\n]/)
     .map((s) => s.trim())
     .filter(Boolean);
-}
-
-/** Fields whose absence makes the generated copy noticeably vaguer. */
-export function missingDetailFields(details: DetailsParsed): string[] {
-  const missing: string[] = [];
-  if (!details.address) missing.push("address");
-  if (!details.price) missing.push("price");
-  if (!details.bedrooms) missing.push("bedrooms");
-  if (!details.floorAreaSqFt) missing.push("floor area");
-  if (parseFeatures(details.keyFeatures).length === 0)
-    missing.push("key features");
-  return missing;
 }

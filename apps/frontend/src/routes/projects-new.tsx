@@ -1,35 +1,36 @@
-
-import { useRef, useState } from "react";
-import { Link } from "react-router";
-import { useNavigate } from "react-router";
-import { ArrowLeft, ArrowRight, Info, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft, ChevronDown, Sparkles } from "lucide-react";
 import { AppHeader } from "@/components/framekey/app-header";
-import { Stepper } from "@/components/framekey/stepper";
-import { StepDetails } from "@/components/framekey/wizard/step-details";
 import { StepMedia } from "@/components/framekey/wizard/step-media";
-import { StepOutputs } from "@/components/framekey/wizard/step-outputs";
-import { StepStyle } from "@/components/framekey/wizard/step-style";
 import {
-  missingDetailFields,
+  detailsSchema,
   parseFeatures,
   type DetailsParsed,
-  type WizardDraft,
+  type DetailsValues,
 } from "@/components/framekey/wizard/schema";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { packageByKey } from "@/lib/packages";
-import { useFrameKey } from "@/lib/store";
-import type { Tone, VisualStyle } from "@/lib/types";
+import { useFrameKey, type DraftPhotoInput } from "@/lib/store";
+import {
+  LISTING_TYPE_LABELS,
+  PROPERTY_TYPE_LABELS,
+  type ListingType,
+  type PropertyType,
+} from "@/lib/types";
 
-const STEPS = [
-  { key: "details", label: "Property details" },
-  { key: "media", label: "Upload media" },
-  { key: "outputs", label: "Select outputs" },
-  { key: "style", label: "Style and brand" },
-];
-
-const EMPTY_DETAILS: DetailsParsed = {
+const EMPTY_DETAILS: DetailsValues = {
   name: "",
   address: "",
   propertyType: "house",
@@ -42,81 +43,74 @@ const EMPTY_DETAILS: DetailsParsed = {
   notes: "",
 };
 
+function Field({
+  label,
+  error,
+  children,
+  htmlFor,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+  htmlFor?: string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-[13px]">
+        {label}
+      </Label>
+      {children}
+      {error && <p className="text-[12px] text-danger">{error}</p>}
+    </div>
+  );
+}
+
 export default function NewPropertyPage() {
   const navigate = useNavigate();
   const createProject = useFrameKey((s) => s.createProject);
   const startGeneration = useFrameKey((s) => s.startGeneration);
 
-  const [step, setStep] = useState(0);
+  const [photos, setPhotos] = useState<DraftPhotoInput[]>([]);
   const [coverIndex, setCoverIndex] = useState(0);
-  const [draft, setDraft] = useState<WizardDraft>({
-    details: EMPTY_DETAILS,
-    photos: [],
-    package: "recommended",
-    outputs: packageByKey("recommended").outputs,
-    style: {
-      language: "English (UK)",
-      tone: "professional",
-      visualStyle: "minimal",
-      imageRatio: "4:5",
-      includeLogo: true,
-      includeAgentDetails: true,
-    },
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const form = useForm<DetailsValues, unknown, DetailsParsed>({
+    resolver: zodResolver(detailsSchema),
+    defaultValues: EMPTY_DETAILS,
+    mode: "onBlur",
   });
 
-  // Step 1 lives inside react-hook-form, so advancing past it means asking the
-  // form to validate and hand its values back.
-  const submitRef = useRef<HTMLButtonElement>(null);
+  const listingType = form.watch("listingType") as ListingType;
+  const priceLabel =
+    listingType === "rent"
+      ? "Rent (£ per calendar month)"
+      : listingType === "short-term"
+        ? "Rate (£ per week)"
+        : "Price (£)";
 
-  function handleDetails(values: DetailsParsed) {
-    setDraft((d) => ({ ...d, details: values }));
-    setStep(1);
-  }
-
-  function next() {
-    if (step === 0) {
-      submitRef.current?.click();
-      return;
-    }
-    setStep((s) => Math.min(STEPS.length - 1, s + 1));
-  }
-
-  async function generate() {
-    if (draft.outputs.length === 0) {
-      toast.error("Choose at least one format to generate.");
-      setStep(2);
-      return;
-    }
-
+  async function generate(details: DetailsParsed) {
     // The cover the user picked has to come first, because the store treats
     // the first photo of a new project as its cover.
     const ordered = [
-      ...draft.photos.slice(coverIndex, coverIndex + 1),
-      ...draft.photos.filter((_, i) => i !== coverIndex),
+      ...photos.slice(coverIndex, coverIndex + 1),
+      ...photos.filter((_, i) => i !== coverIndex),
     ];
 
     const id = await createProject(
       {
-        name: draft.details.name,
-        address: draft.details.address,
-        propertyType: draft.details.propertyType,
-        listingType: draft.details.listingType,
-        price: draft.details.price,
-        bedrooms: draft.details.bedrooms,
-        bathrooms: draft.details.bathrooms,
-        floorAreaSqFt: draft.details.floorAreaSqFt,
-        keyFeatures: parseFeatures(draft.details.keyFeatures),
-        notes: draft.details.notes,
-        package: draft.package,
-        outputs: draft.outputs,
-        settings: {
-          language: draft.style.language,
-          tone: draft.style.tone as Tone,
-          visualStyle: draft.style.visualStyle as VisualStyle,
-          imageRatio: draft.style.imageRatio,
-          includeLogo: draft.style.includeLogo,
-          includeAgentDetails: draft.style.includeAgentDetails,
-        },
+        name: details.name,
+        address: details.address,
+        propertyType: details.propertyType,
+        listingType: details.listingType,
+        price: details.price,
+        bedrooms: details.bedrooms,
+        bathrooms: details.bathrooms,
+        floorAreaSqFt: details.floorAreaSqFt,
+        keyFeatures: parseFeatures(details.keyFeatures),
+        notes: details.notes,
+        package: "recommended",
+        outputs: packageByKey("recommended").outputs,
+        settings: {},
       },
       ordered,
     );
@@ -124,9 +118,6 @@ export default function NewPropertyPage() {
     startGeneration(id);
     navigate(`/projects/${id}`);
   }
-
-  const missing = missingDetailFields(draft.details);
-  const isLast = step === STEPS.length - 1;
 
   return (
     <>
@@ -144,105 +135,166 @@ export default function NewPropertyPage() {
 
           <h1 className="fk-page-title mt-3">New property</h1>
 
-          <Stepper
-            className="mt-6"
-            steps={STEPS}
-            current={step}
-            onStepClick={setStep}
-          />
-
-          <div className="mt-8">
-            {step === 0 && (
-              <StepDetails value={draft.details} onSubmit={handleDetails} />
-            )}
-
-            {step === 1 && (
-              <StepMedia
-                photos={draft.photos}
-                coverIndex={coverIndex}
-                onChange={(photos) => setDraft((d) => ({ ...d, photos }))}
-                onCoverChange={setCoverIndex}
+          <form
+            onSubmit={form.handleSubmit(generate)}
+            className="mt-8 space-y-6"
+          >
+            <Field
+              label="Property name"
+              htmlFor="name"
+              error={form.formState.errors.name?.message}
+            >
+              <Input
+                id="name"
+                placeholder="14 Wren Street"
+                {...form.register("name")}
+                className="bg-surface"
               />
-            )}
+            </Field>
 
-            {step === 2 && (
-              <StepOutputs
-                selectedPackage={draft.package}
-                outputs={draft.outputs}
-                onChange={(next) =>
-                  setDraft((d) => ({
-                    ...d,
-                    package: next.package,
-                    outputs: next.outputs,
-                  }))
-                }
+            <Field
+              label="Address or area"
+              htmlFor="address"
+              error={form.formState.errors.address?.message}
+            >
+              <Input
+                id="address"
+                placeholder="Wren Street, Bloomsbury, London WC1X"
+                {...form.register("address")}
+                className="bg-surface"
               />
-            )}
+            </Field>
 
-            {step === 3 && (
+            <button
+              type="button"
+              onClick={() => setDetailsOpen((o) => !o)}
+              aria-expanded={detailsOpen}
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-muted hover:text-ink"
+            >
+              <ChevronDown
+                className={`size-4 transition-transform ${detailsOpen ? "rotate-180" : ""}`}
+                aria-hidden
+              />
+              More details
+              <span className="font-normal">(optional)</span>
+            </button>
+
+            {detailsOpen && (
               <>
-                <StepStyle
-                  style={draft.style}
-                  onChange={(style) => setDraft((d) => ({ ...d, style }))}
-                />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Property type">
+                <Select
+                  value={form.watch("propertyType")}
+                  onValueChange={(v) =>
+                    form.setValue("propertyType", v as PropertyType)
+                  }
+                >
+                  <SelectTrigger className="w-full bg-surface">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(PROPERTY_TYPE_LABELS) as PropertyType[]).map(
+                      (key) => (
+                        <SelectItem key={key} value={key}>
+                          {PROPERTY_TYPE_LABELS[key]}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </Field>
 
-                {missing.length > 0 && (
-                  <Alert className="mt-8">
-                    <Info className="size-4 text-ink-muted" />
-                    <AlertTitle>
-                      Some property details are missing.
-                    </AlertTitle>
-                    <AlertDescription>
-                      FrameKey can continue, but the generated copy may be less
-                      specific without {missing.join(", ")}.
-                    </AlertDescription>
-                  </Alert>
-                )}
+              <Field label="Listing type">
+                <Select
+                  value={form.watch("listingType")}
+                  onValueChange={(v) =>
+                    form.setValue("listingType", v as ListingType)
+                  }
+                >
+                  <SelectTrigger className="w-full bg-surface">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(LISTING_TYPE_LABELS) as ListingType[]).map(
+                      (key) => (
+                        <SelectItem key={key} value={key}>
+                          {LISTING_TYPE_LABELS[key]}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-3">
+              <Field
+                label={priceLabel}
+                htmlFor="price"
+                error={form.formState.errors.price?.message}
+              >
+                <Input
+                  id="price"
+                  type="number"
+                  min={0}
+                  {...form.register("price")}
+                  className="bg-surface"
+                />
+              </Field>
+
+              <Field label="Bedrooms" htmlFor="bedrooms">
+                <Input
+                  id="bedrooms"
+                  type="number"
+                  min={0}
+                  {...form.register("bedrooms")}
+                  className="bg-surface"
+                />
+              </Field>
+
+              <Field label="Bathrooms" htmlFor="bathrooms">
+                <Input
+                  id="bathrooms"
+                  type="number"
+                  min={0}
+                  {...form.register("bathrooms")}
+                  className="bg-surface"
+                />
+              </Field>
+            </div>
               </>
             )}
-          </div>
 
-          <div className="mt-10 flex items-center justify-between gap-3 border-t border-hairline pt-5">
-            <Button
-              variant="ghost"
-              disabled={step === 0}
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-            >
-              <ArrowLeft className="size-4" aria-hidden />
-              Back
-            </Button>
-
-            <div className="flex items-center gap-2">
-              {step === 1 && draft.photos.length === 0 && (
-                <span className="text-[13px] text-ink-muted">
-                  You can add photos later
-                </span>
-              )}
-
-              {isLast ? (
-                <Button onClick={generate} className="h-10">
-                  <Sparkles className="size-4" aria-hidden />
-                  Generate campaign
-                </Button>
-              ) : (
-                <Button onClick={next} className="h-10">
-                  Continue
-                  <ArrowRight className="size-4" aria-hidden />
-                </Button>
-              )}
+            <div className="border-t border-hairline pt-6">
+              <div className="mb-4 flex items-baseline justify-between">
+                <h2 className="fk-section-title text-[20px]">Photos</h2>
+                <p className="text-[12px] text-ink-muted">
+                  You can add photos later.
+                </p>
+              </div>
+              <StepMedia
+                photos={photos}
+                coverIndex={coverIndex}
+                onChange={setPhotos}
+                onCoverChange={setCoverIndex}
+              />
             </div>
-          </div>
+
+            <div className="flex justify-end border-t border-hairline pt-5">
+              <Button
+                type="submit"
+                className="h-10"
+                disabled={form.formState.isSubmitting}
+              >
+                <Sparkles className="size-4" aria-hidden />
+                {form.formState.isSubmitting
+                  ? "Creating…"
+                  : "Generate campaign"}
+              </Button>
+            </div>
+          </form>
         </div>
       </main>
-
-      {/* Submits the details form from outside it. */}
-      <button
-        ref={submitRef}
-        type="submit"
-        form="wizard-step-form"
-        className="hidden"
-        aria-hidden
-      />
     </>
   );
 }
