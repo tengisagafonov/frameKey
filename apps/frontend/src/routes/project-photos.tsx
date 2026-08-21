@@ -1,7 +1,6 @@
 
 import { useState } from "react";
 import {
-  Crop,
   Download,
   Eraser,
   ImagePlus,
@@ -11,7 +10,6 @@ import {
   Sparkles,
   Star,
   Sun,
-  SunMoon,
   Trash2,
   Undo2,
   Wand2,
@@ -77,8 +75,6 @@ const ACTIONS: Array<{
   { label: "Adjust lighting", kind: "enhancement", icon: Sun },
   { label: "Correct perspective", kind: "enhancement", icon: Ruler },
   { label: "Remove clutter", kind: "cleanup", icon: Eraser },
-  { label: "Replace sky", kind: "enhancement", icon: Sun },
-  { label: "Create twilight version", kind: "virtual-staging", icon: SunMoon },
 ];
 
 const SOCIAL_CROPS = [
@@ -204,28 +200,11 @@ export default function PhotosPage() {
                             <MoreHorizontal className="size-4" />
                           </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuContent align="end" className="w-52">
                           <DropdownMenuItem onClick={() => setOpenId(photo.id)}>
                             <Sparkles className="size-4" aria-hidden />
-                            Compare
+                            Edit photo
                           </DropdownMenuItem>
-                          {ACTIONS.map((action) => (
-                            <DropdownMenuItem
-                              key={action.label}
-                              onClick={() => {
-                                applyPhotoEdit(
-                                  photo.id,
-                                  action.kind,
-                                  action.label,
-                                );
-                                toast.success(`${action.label} applied`);
-                              }}
-                            >
-                              <action.icon className="size-4" aria-hidden />
-                              {action.label}
-                            </DropdownMenuItem>
-                          ))}
-                          <DropdownMenuSeparator />
                           <DropdownMenuItem
                             onClick={() => setCoverPhoto(photo.id)}
                           >
@@ -237,10 +216,6 @@ export default function PhotosPage() {
                           >
                             <RotateCw className="size-4" aria-hidden />
                             Rotate
-                          </DropdownMenuItem>
-                          <DropdownMenuItem disabled>
-                            <Crop className="size-4" aria-hidden />
-                            Crop — not in this prototype
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() =>
@@ -360,7 +335,7 @@ function PhotoDialog({
             <DisclosureNote photo={photo} />
 
             <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-4">
-              {ACTIONS.slice(0, 4).map((action) => (
+              {ACTIONS.map((action) => (
                 <Button
                   key={action.label}
                   variant="outline"
