@@ -28,3 +28,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth(): AuthState {
   return useContext(AuthContext);
 }
+
+/**
+ * Ends the session in this browser. Local scope: the server round-trip can
+ * fail (expired token, offline) and the user still ends up signed out here,
+ * which is what the button promises.
+ */
+export async function signOut(): Promise<void> {
+  await supabase.auth.signOut({ scope: "local" });
+}

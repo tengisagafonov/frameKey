@@ -15,13 +15,18 @@ async function authHeaders(): Promise<Record<string, string>> {
 
 async function parse<T>(res: Response): Promise<T> {
   if (res.status === 401) {
-    // The session is gone or the token was rejected; drop the local session
-    // and start over at the login page. Skip the reload when already on an
-    // auth page, otherwise a stray 401 there reloads it in a loop.
-    await supabase.auth.signOut();
-    const { pathname } = window.location;
-    if (pathname !== "/login" && pathname !== "/register") {
-      window.location.assign("/login");
+    // Only react when a live session was actually rejected. A 401 with no
+    // local session is just a request that raced a sign-out — the route
+    // guards decide where the user goes, not the API layer.
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      // Local scope: the token was already rejected, so a server round-trip
+      // could fail and leave the dead session in place.
+      await supabase.auth.signOut({ scope: "local" });
+      const { pathname } = window.location;
+      if (pathname !== "/login" && pathname !== "/register") {
+        window.location.assign("/login");
+      }
     }
     throw new Error("Session expired");
   }

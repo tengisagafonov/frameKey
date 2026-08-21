@@ -21,7 +21,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Logo } from "./logo";
 import { SidebarNav } from "./app-sidebar";
+import { signOut, useAuth } from "@/lib/auth";
 import { useFrameKey } from "@/lib/store";
+
+/** "Rosa Whitfield" → RW, "ta@bots-n-bones.com" → TA. */
+function initialsOf(name: string | undefined, email: string | undefined): string {
+  const source = name?.trim() || email?.split("@")[0] || "";
+  const words = source.split(/[\s._-]+/).filter(Boolean);
+  if (words.length === 0) return "•";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
 
 export function AppHeader({
   search,
@@ -31,8 +41,13 @@ export function AppHeader({
   onSearchChange?: (value: string) => void;
 }) {
   const navigate = useNavigate();
-  const brandKit = useFrameKey((s) => s.brandKit);
   const resetDemo = useFrameKey((s) => s.resetDemo);
+  const { session } = useAuth();
+  const user = session?.user;
+  const displayName =
+    (user?.user_metadata?.full_name as string | undefined) ??
+    (user?.user_metadata?.name as string | undefined);
+  const initials = initialsOf(displayName, user?.email);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-hairline bg-canvas/90 px-4 backdrop-blur">
@@ -93,16 +108,18 @@ export function AppHeader({
               className="flex size-9 items-center justify-center rounded-full border border-hairline bg-surface text-[12px] font-medium focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none"
               aria-label="Account menu"
             >
-              {brandKit.agentInitials}
+              {initials}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel className="font-normal">
-              <span className="block text-[13px] font-medium">
-                {brandKit.agentName}
-              </span>
-              <span className="block text-[12px] text-ink-muted">
-                {brandKit.companyName}
+              {displayName && (
+                <span className="block text-[13px] font-medium">
+                  {displayName}
+                </span>
+              )}
+              <span className="block truncate text-[12px] text-ink-muted">
+                {user?.email}
               </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -121,7 +138,14 @@ export function AppHeader({
             >
               Reset prototype data
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate("/login")}>
+            <DropdownMenuItem
+              onClick={() => {
+                // Leave for the public homepage first, then clear the
+                // session — no auth guard ever sees an in-between state.
+                navigate("/");
+                void signOut();
+              }}
+            >
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>

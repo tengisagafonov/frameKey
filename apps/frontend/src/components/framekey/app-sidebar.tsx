@@ -1,6 +1,6 @@
 
 import { Link } from "react-router";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import {
   Download,
   Home,
@@ -10,8 +10,7 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
+import { signOut, useAuth } from "@/lib/auth";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 
@@ -78,6 +77,7 @@ export function AppSidebar() {
 }
 
 export function SidebarUser() {
+  const navigate = useNavigate();
   const { session } = useAuth();
   const email = session?.user.email;
 
@@ -88,7 +88,10 @@ export function SidebarUser() {
       </p>
       <button
         type="button"
-        onClick={() => void supabase.auth.signOut()}
+        onClick={() => {
+          navigate("/");
+          void signOut();
+        }}
         className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-ink-muted transition-colors hover:bg-sunken/60 hover:text-ink"
         aria-label="Sign out"
       >
