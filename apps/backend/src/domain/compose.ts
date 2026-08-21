@@ -157,16 +157,17 @@ export function enhancePhoto(photo: Photo, at: string): Photo {
 export function composeCopyAssets(
   project: Project,
   at: string,
+  copy: SeedCopy = copyForProject(project),
 ): CopyAsset[] {
-  return buildCopy(project.id, copyForProject(project), at);
+  return buildCopy(project.id, copy, at);
 }
 
 export function composeSocialAssets(
   project: Project,
   photos: Photo[],
   at: string,
+  copy: SeedCopy = copyForProject(project),
 ): SocialAsset[] {
-  const copy = copyForProject(project);
   const ids = photos.map((p) => p.id);
   if (ids.length === 0) return [];
 

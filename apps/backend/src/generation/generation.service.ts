@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { computeProgress } from "../shared";
 import type { GenerationJob } from "../shared";
+import type { SeedCopy } from "../domain/copywriting";
 import { DbService, DbState } from "../db/db.service";
 import {
   composeBrochure,
@@ -14,10 +15,23 @@ import {
   enhancePhoto,
 } from "../domain/compose";
 import { nowIso } from "../domain/time";
+import { generateSeedCopy } from "./llm-content";
+
+interface LlmRun {
+  done: boolean;
+  copy: SeedCopy | null;
+}
 
 @Injectable()
 export class GenerationService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
+
+  /**
+   * The real copywriting runs alongside the staged progress, keyed by job.
+   * A job with no entry (server restarted, no API key) settles on the
+   * template composer as before.
+   */
+  private readonly llmRuns = new Map<string, LlmRun>();
 
   constructor(private readonly db: DbService) {}
 
@@ -41,6 +55,18 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
       projectId,
       startedAt: nowIso(),
     };
+
+    if (process.env.OPENROUTER_API_KEY) {
+      this.llmRuns.set(job.id, { done: false, copy: null });
+      const project = this.db.state.projects.find((p) => p.id === projectId)!;
+      const photos = this.db.state.photos.filter(
+        (p) => p.projectId === projectId,
+      );
+      void generateSeedCopy(project, photos)
+        .catch(() => null)
+        .then((copy) => this.llmRuns.set(job.id, { done: true, copy }));
+    }
+
     return this.db.mutate((s) => ({
       ...s,
       jobs: [...s.jobs.filter((j) => j.projectId !== projectId), job],
@@ -60,7 +86,11 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
   reconcile(): DbState {
     const state = this.db.state;
     const finished = state.jobs.filter(
-      (job) => !job.settledAt && computeProgress(job).done,
+      (job) =>
+        !job.settledAt &&
+        computeProgress(job).done &&
+        // Hold the final stage until the real copywriting call resolves.
+        (this.llmRuns.get(job.id)?.done ?? true),
     );
     if (finished.length === 0) return state;
 
@@ -84,15 +114,16 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
         }
 
         const nextPhotos = photos.filter((p) => p.projectId === project.id);
+        const llmCopy = this.llmRuns.get(job.id)?.copy ?? undefined;
 
         copyAssets = [
           ...copyAssets.filter((c) => c.projectId !== project.id),
-          ...composeCopyAssets(project, at),
+          ...composeCopyAssets(project, at, llmCopy),
         ];
 
         socialAssets = [
           ...socialAssets.filter((a) => a.projectId !== project.id),
-          ...composeSocialAssets(project, nextPhotos, at),
+          ...composeSocialAssets(project, nextPhotos, at, llmCopy),
         ];
 
         if (project.outputs.includes("brochure")) {
@@ -118,6 +149,8 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
             : p,
         );
       }
+
+      for (const job of finished) this.llmRuns.delete(job.id);
 
       return {
         ...s,
