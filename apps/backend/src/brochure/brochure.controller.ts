@@ -1,6 +1,17 @@
-import { Body, Controller, Injectable, Param, Patch, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Param,
+  Patch,
+  Post,
+  Res,
+} from "@nestjs/common";
+import type { Response } from "express";
 import type { BrochureDoc } from "../shared";
 import { DbService, DbState } from "../db/db.service";
+import { BrochurePdfService } from "./pdf.service";
 
 @Injectable()
 export class BrochureService {
@@ -34,7 +45,21 @@ export class BrochureService {
 
 @Controller("projects/:id/brochure")
 export class BrochureController {
-  constructor(private readonly brochure: BrochureService) {}
+  constructor(
+    private readonly brochure: BrochureService,
+    private readonly pdf: BrochurePdfService,
+  ) {}
+
+  @Get("pdf")
+  async download(@Param("id") projectId: string, @Res() res: Response) {
+    const { name, pdf } = await this.pdf.render(projectId);
+    res
+      .set({
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${name}"`,
+      })
+      .send(pdf);
+  }
 
   @Post("pages/:pageId/toggle")
   toggle(@Param("id") projectId: string, @Param("pageId") pageId: string) {

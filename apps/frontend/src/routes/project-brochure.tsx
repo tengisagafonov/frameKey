@@ -20,6 +20,7 @@ import {
   projectPhotos,
   useFrameKey,
 } from "@/lib/store";
+import { apiDownload } from "@/lib/api";
 import { formatArea, formatProjectPrice } from "@/lib/format";
 import {
   VISUAL_STYLE_LABELS,
@@ -203,11 +204,19 @@ export default function BrochurePage() {
                   Regenerate page
                 </Button>
                 <Button
-                  onClick={() =>
-                    toast.info(
-                      "This prototype previews the brochure but does not render a PDF.",
-                    )
-                  }
+                  onClick={() => {
+                    toast.promise(
+                      apiDownload(
+                        `/projects/${project.id}/brochure/pdf`,
+                        `${project.name}.pdf`,
+                      ),
+                      {
+                        loading: "Rendering PDF…",
+                        success: "Brochure downloaded",
+                        error: (e: Error) => e.message,
+                      },
+                    );
+                  }}
                 >
                   <Download className="size-4" aria-hidden />
                   Download PDF

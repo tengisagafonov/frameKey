@@ -64,6 +64,33 @@ export async function apiSend<T>(
   );
 }
 
+/** Fetches a binary endpoint and hands the browser a download. */
+export async function apiDownload(
+  path: string,
+  fallbackName: string,
+): Promise<void> {
+  const res = await fetch(`/api${path}`, { headers: await authHeaders() });
+  if (!res.ok) {
+    let message = `${res.status} ${res.statusText}`;
+    try {
+      const body = (await res.json()) as { message?: string };
+      if (typeof body.message === "string") message = body.message;
+    } catch {
+      // Non-JSON error body; the status line is all we have.
+    }
+    throw new Error(message);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download =
+    res.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ??
+    fallbackName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
   return parse<T>(
     await fetch(`/api${path}`, {
