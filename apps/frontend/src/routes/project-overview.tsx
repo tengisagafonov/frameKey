@@ -1,29 +1,23 @@
-
 import { useNavigate } from "react-router";
 import {
-  FileText,
-  Images,
-  ImagePlus,
   BookOpen,
-  Megaphone,
-  RefreshCw,
+  Check,
   Download,
+  FileText,
+  ImagePlus,
+  Images,
+  Megaphone,
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AssetCard } from "@/components/framekey/asset-card";
-import {
-  CampaignChecklist,
-  type ChecklistItem,
-} from "@/components/framekey/campaign-checklist";
 import { GenerationStatus } from "@/components/framekey/generation-status";
 import { ProjectShell } from "@/components/framekey/project-shell";
 import { Button } from "@/components/ui/button";
 import { computeProgress } from "@/lib/generation/stages";
-import { formatArea, formatProjectPrice, formatRelative } from "@/lib/format";
+import { formatArea } from "@/lib/format";
 import {
   activeJob,
-  assetCount,
   coverPhoto,
   projectBrochure,
   projectCopy,
@@ -33,6 +27,7 @@ import {
 } from "@/lib/store";
 import { useClock } from "@/lib/store/hooks";
 import { LISTING_TYPE_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export default function ProjectOverviewPage() {
   const navigate = useNavigate();
@@ -56,91 +51,39 @@ export default function ProjectOverviewPage() {
           .filter((p) => p.category !== "floor-plan")
           .map((p) => p.enhancedUrl ?? p.originalUrl);
 
-        const checklist: ChecklistItem[] = [
-          {
-            key: "details",
-            label: "Property details added",
-            status: project.name && project.address ? "complete" : "failed",
-            detail:
-              project.name && project.address
-                ? undefined
-                : "Address is still missing",
-          },
-          {
-            key: "photos",
-            label: "Photos uploaded",
-            status: photos.length >= 5 ? "complete" : "failed",
-            detail:
-              photos.length >= 5
-                ? `${photos.length} photos`
-                : `${photos.length} of 5 minimum`,
-          },
-          {
-            key: "processed",
-            label: "Photos processed",
-            status: job
-              ? "processing"
-              : enhanced.length > 0
-                ? "complete"
-                : "waiting",
-            detail:
-              enhanced.length > 0 ? `${enhanced.length} enhanced` : undefined,
-          },
-          {
-            key: "copy",
-            label: "Copy generated",
-            status: job ? "processing" : copy.length > 0 ? "complete" : "waiting",
-            detail: copy.length > 0 ? `${copy.length} pieces` : undefined,
-          },
-          {
-            key: "social",
-            label: "Social assets generated",
-            status: job
-              ? "processing"
-              : failedSocial.length > 0
-                ? "failed"
-                : social.length > 0
-                  ? "complete"
-                  : "waiting",
-            detail:
-              failedSocial.length > 0
-                ? `${failedSocial.length} could not be generated`
-                : social.length > 0
-                  ? `${social.length} assets`
-                  : undefined,
-          },
-          {
-            key: "brochure",
-            label: "Brochure generated",
-            status: job ? "processing" : brochure ? "complete" : "waiting",
-          },
-          {
-            key: "ready",
-            label: "Campaign ready",
-            status:
-              project.status === "ready" || project.status === "exported"
-                ? "complete"
-                : project.status === "needs-review"
-                  ? "failed"
-                  : "waiting",
-            detail:
-              project.status === "needs-review"
-                ? "Something wants a look before this goes out"
-                : undefined,
-          },
-        ];
+        const hasAssets =
+          enhanced.length > 0 ||
+          copy.length > 0 ||
+          social.length > 0 ||
+          Boolean(brochure);
 
-        const done = checklist.filter((c) => c.status === "complete").length;
-        const completion = Math.round((done / checklist.length) * 100);
+        // Where the campaign is in its three-step life. Exactly one step is
+        // "current", and the band's single action belongs to it.
+        const current: StepKey =
+          photos.length === 0 ? "photos" : hasAssets ? "export" : "generate";
 
         return (
           <div className="space-y-8">
-            {job && <LiveGeneration jobStartedAt={job.startedAt} />}
+            {job ? (
+              <LiveGeneration jobStartedAt={job.startedAt} />
+            ) : (
+              <NextStepBand
+                current={current}
+                exported={project.status === "exported"}
+                onAction={() => {
+                  if (current === "photos") navigate(`${base}/photos`);
+                  else if (current === "generate") {
+                    startGeneration(project.id);
+                    toast.success("Generating your campaign");
+                  } else navigate(`${base}/exports`);
+                }}
+              />
+            )}
 
-            {/* Hero */}
-            <section className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <div className="overflow-hidden rounded-lg border border-hairline bg-surface shadow-card">
-                <div className="aspect-16/9 bg-sunken">
+            {/* The property at a glance */}
+            <section className="flex flex-col gap-6 sm:flex-row sm:items-start">
+              <div className="w-full shrink-0 overflow-hidden rounded-lg border border-hairline bg-sunken shadow-card sm:w-80">
+                <div className="aspect-4/3">
                   {cover ? (
                     <img
                       src={cover.enhancedUrl ?? cover.originalUrl}
@@ -157,79 +100,39 @@ export default function ProjectOverviewPage() {
                     </div>
                   )}
                 </div>
-
-                <div className="p-5">
-                  <h2 className="fk-section-title">{project.name}</h2>
-                  <p className="mt-1 text-[14px] text-ink-muted">
-                    {project.address || "No address yet"}
-                  </p>
-
-                  <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-                    <Stat label="Price" value={formatProjectPrice(project)} />
-                    <Stat
-                      label="Bedrooms"
-                      value={project.bedrooms ? String(project.bedrooms) : "—"}
-                    />
-                    <Stat
-                      label="Bathrooms"
-                      value={project.bathrooms ? String(project.bathrooms) : "—"}
-                    />
-                    <Stat
-                      label="Floor area"
-                      value={
-                        project.floorAreaSqFt
-                          ? formatArea(project.floorAreaSqFt)
-                          : "—"
-                      }
-                    />
-                  </dl>
-
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    <Tag>{PROPERTY_TYPE_LABELS[project.propertyType]}</Tag>
-                    <Tag>{LISTING_TYPE_LABELS[project.listingType]}</Tag>
-                    {project.keyFeatures.map((f) => (
-                      <Tag key={f}>{f}</Tag>
-                    ))}
-                  </div>
-                </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="rounded-lg border border-hairline bg-surface p-5 shadow-card">
-                  <div className="flex items-baseline justify-between">
-                    <h3 className="fk-card-title">Campaign completion</h3>
-                    <span className="fk-display text-[22px]">{completion}%</span>
-                  </div>
-
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken">
-                    <div
-                      className="h-full rounded-full bg-lime transition-[width]"
-                      style={{ width: `${completion}%` }}
-                    />
-                  </div>
-
-                  <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-hairline pt-4">
-                    <Stat
-                      label="Assets"
-                      value={String(assetCount(state, project.id))}
-                    />
-                    <Stat
-                      label="Last updated"
-                      value={formatRelative(project.updatedAt)}
-                    />
-                  </dl>
-                </div>
-
-                <div className="rounded-lg border border-hairline bg-surface p-5 shadow-card">
-                  <h3 className="fk-card-title">Campaign checklist</h3>
-                  <CampaignChecklist className="mt-2" items={checklist} />
-                </div>
-              </div>
+              <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+                <Stat
+                  label="Type"
+                  value={PROPERTY_TYPE_LABELS[project.propertyType]}
+                />
+                <Stat
+                  label="Listing"
+                  value={LISTING_TYPE_LABELS[project.listingType]}
+                />
+                <Stat
+                  label="Bedrooms"
+                  value={project.bedrooms ? String(project.bedrooms) : "—"}
+                />
+                <Stat
+                  label="Bathrooms"
+                  value={project.bathrooms ? String(project.bathrooms) : "—"}
+                />
+                <Stat
+                  label="Floor area"
+                  value={
+                    project.floorAreaSqFt
+                      ? formatArea(project.floorAreaSqFt)
+                      : "—"
+                  }
+                />
+              </dl>
             </section>
 
-            {/* Generated assets */}
+            {/* The campaign: each card opens its tab */}
             <section>
-              <h2 className="fk-section-title">Generated assets</h2>
+              <h2 className="fk-section-title">Assets</h2>
 
               <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 <AssetCard
@@ -283,48 +186,6 @@ export default function ProjectOverviewPage() {
                 />
               </div>
             </section>
-
-            {/* Quick actions */}
-            <section>
-              <h2 className="fk-section-title">Quick actions</h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`${base}/photos`)}
-                >
-                  <ImagePlus className="size-4" aria-hidden />
-                  Add photos
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`${base}/copy`)}
-                >
-                  <RefreshCw className="size-4" aria-hidden />
-                  Regenerate copy
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    startGeneration(project.id);
-                    toast.success("Generating social assets");
-                  }}
-                >
-                  <Sparkles className="size-4" aria-hidden />
-                  Generate social assets
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`${base}/brochure`)}
-                >
-                  <BookOpen className="size-4" aria-hidden />
-                  Build brochure
-                </Button>
-                <Button onClick={() => navigate(`${base}/exports`)}>
-                  <Download className="size-4" aria-hidden />
-                  Export package
-                </Button>
-              </div>
-            </section>
           </div>
         );
       }}
@@ -332,22 +193,143 @@ export default function ProjectOverviewPage() {
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* Next step band                                                              */
+/* -------------------------------------------------------------------------- */
+
+type StepKey = "photos" | "generate" | "export";
+
+const STEPS: {
+  key: StepKey;
+  label: string;
+  headline: string;
+  body: string;
+  action: string;
+  icon: typeof ImagePlus;
+}[] = [
+  {
+    key: "photos",
+    label: "Photos",
+    headline: "Add your photos",
+    body: "Upload the shoot for this property — everything else is generated from it.",
+    action: "Add photos",
+    icon: ImagePlus,
+  },
+  {
+    key: "generate",
+    label: "Generate",
+    headline: "Generate the campaign",
+    body: "One pass creates enhanced photos, listing copy, social assets and a brochure.",
+    action: "Generate campaign",
+    icon: Sparkles,
+  },
+  {
+    key: "export",
+    label: "Export",
+    headline: "Review and export",
+    body: "Look over each asset below, then export the pack for portals, social and print.",
+    action: "Export campaign",
+    icon: Download,
+  },
+];
+
+/**
+ * The page's one loud element: a graphite band that names the campaign's
+ * current step and offers exactly that step's action. The rail on the right
+ * shows the whole journey so the button never feels arbitrary.
+ */
+function NextStepBand({
+  current,
+  exported,
+  onAction,
+}: {
+  current: StepKey;
+  exported: boolean;
+  onAction: () => void;
+}) {
+  const currentIndex = STEPS.findIndex((s) => s.key === current);
+  const step = STEPS[currentIndex];
+  const Icon = step.icon;
+
+  return (
+    <section className="rounded-lg bg-graphite p-6 text-white shadow-card sm:p-8">
+      <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-xl">
+          <p className="fk-overline text-white/60">
+            {exported ? "Campaign exported" : `Step ${currentIndex + 1} of 3`}
+          </p>
+          <h2 className="fk-display mt-2 text-[26px]">
+            {exported ? "Export again anytime" : step.headline}
+          </h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-white/70">
+            {step.body}
+          </p>
+          <Button onClick={onAction} className="mt-5 h-10 px-4">
+            <Icon className="size-4" aria-hidden />
+            {step.action}
+          </Button>
+        </div>
+
+        <ol className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-stretch sm:gap-2.5">
+          {STEPS.map((s, i) => {
+            const done = i < currentIndex || (s.key === "export" && exported);
+            const active = s.key === current && !done;
+            return (
+              <li
+                key={s.key}
+                aria-current={active ? "step" : undefined}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-md border px-3 py-2 text-[13px]",
+                  active
+                    ? "border-lime/40 bg-lime/10 font-medium text-lime"
+                    : done
+                      ? "border-white/10 text-white/70"
+                      : "border-white/10 text-white/40",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px]",
+                    active
+                      ? "bg-lime font-semibold text-lime-ink"
+                      : done
+                        ? "bg-white/15"
+                        : "bg-white/10",
+                  )}
+                >
+                  {done ? <Check className="size-3" aria-hidden /> : i + 1}
+                </span>
+                {s.label}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
 /**
  * Repaints on a clock while a run is live. Progress itself comes from the
  * job's start time, so navigating away and back picks up where things are.
  */
 function LiveGeneration({ jobStartedAt }: { jobStartedAt: string }) {
   const now = useClock(true);
-  const progress = computeProgress({ id: "", projectId: "", startedAt: jobStartedAt }, now);
+  const progress = computeProgress(
+    { id: "", projectId: "", startedAt: jobStartedAt },
+    now,
+  );
 
   return (
-    <>
+    <div>
       <GenerationStatus progress={progress} />
-      <p className="-mt-4 text-[13px] text-ink-muted">
+      <p className="mt-3 text-[13px] text-ink-muted">
         You can leave this page — generation carries on and the results will be
         here when you come back.
       </p>
-    </>
+    </div>
   );
 }
 
@@ -357,13 +339,5 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="fk-overline">{label}</dt>
       <dd className="mt-0.5 text-[14px] font-medium">{value}</dd>
     </div>
-  );
-}
-
-function Tag({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-full border border-hairline bg-canvas px-2.5 py-1 text-[12px] text-ink-muted">
-      {children}
-    </span>
   );
 }

@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { Link } from "react-router";
 import { useLocation, useParams } from "react-router";
 import {
@@ -16,6 +17,14 @@ import { AppHeader } from "./app-header";
 import { StatusBadge } from "./status-badge";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -23,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useFrameKey } from "@/lib/store";
+import { assetCount, useFrameKey } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
 import { formatProjectPrice } from "@/lib/format";
 import type { Project } from "@/lib/types";
@@ -61,6 +70,15 @@ export function ProjectShell({
   const project = useFrameKey((s) => s.projects.find((p) => p.id === id));
   const archiveProject = useFrameKey((s) => s.archiveProject);
   const startGeneration = useFrameKey((s) => s.startGeneration);
+  const hasAssets = useFrameKey((s) => assetCount(s, id) > 0);
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+
+  function generate() {
+    startGeneration(id);
+    toast.success(
+      hasAssets ? "Regenerating the campaign" : "Generating your campaign",
+    );
+  }
 
   if (!hydrated) {
     return (
@@ -156,13 +174,46 @@ export function ProjectShell({
               <Button
                 className="h-9"
                 onClick={() => {
-                  startGeneration(project.id);
-                  toast.success("Generating more assets");
+                  if (hasAssets) setConfirmRegenerate(true);
+                  else generate();
                 }}
               >
                 <Sparkles className="size-4" aria-hidden />
-                Generate more
+                {hasAssets ? "Regenerate" : "Generate"}
               </Button>
+
+              <Dialog
+                open={confirmRegenerate}
+                onOpenChange={setConfirmRegenerate}
+              >
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Regenerate the campaign?</DialogTitle>
+                    <DialogDescription>
+                      FrameKey will rebuild the copy, social assets and
+                      brochure from the current property details. Manual
+                      changes — edited copy, slide order, brochure pages —
+                      will be replaced. Photos stay as they are.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button
+                      variant="outline"
+                      onClick={() => setConfirmRegenerate(false)}
+                    >
+                      Keep my edits
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setConfirmRegenerate(false);
+                        generate();
+                      }}
+                    >
+                      Regenerate
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
