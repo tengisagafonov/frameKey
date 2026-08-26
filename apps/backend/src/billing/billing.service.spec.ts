@@ -88,6 +88,42 @@ describe("BillingService", () => {
     await expect(service.confirm("user-2", "cs_test_1")).rejects.toMatchObject({ status: 403 });
   });
 
+  it("confirm maps an unknown Stripe session to 400", async () => {
+    service = new BillingService(db, {
+      checkout: {
+        sessions: {
+          create: async () => {
+            throw new Error("not used");
+          },
+          retrieve: async () => {
+            throw {
+              type: "StripeInvalidRequestError",
+              code: "resource_missing",
+              message: "No such checkout.session: 'cs_missing'",
+            };
+          },
+        },
+      },
+    });
+    await expect(service.confirm("user-1", "cs_missing")).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("confirm maps a Stripe API failure to 502", async () => {
+    service = new BillingService(db, {
+      checkout: {
+        sessions: {
+          create: async () => {
+            throw new Error("not used");
+          },
+          retrieve: async () => {
+            throw { type: "StripeAPIError", message: "Stripe is having issues" };
+          },
+        },
+      },
+    });
+    await expect(service.confirm("user-1", "cs_test_1")).rejects.toMatchObject({ status: 502 });
+  });
+
   it("consumeCredit decrements and 402s at zero", () => {
     service.consumeCredit("user-1");
     service.consumeCredit("user-1");

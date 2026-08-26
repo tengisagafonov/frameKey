@@ -50,6 +50,10 @@ interface Snapshot {
 interface FrameKeyState extends Snapshot {
   hydrated: boolean;
 
+  /* Billing */
+  credits: number | null;
+  setCredits: (credits: number | null) => void;
+
   /* Projects */
   createProject: (
     input: NewProjectInput,
@@ -168,6 +172,14 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
     ...EMPTY,
     hydrated: false,
 
+    /* --- Billing ----------------------------------------------------------- */
+
+    credits: null,
+
+    setCredits(credits) {
+      set({ credits });
+    },
+
     /* --- Projects -------------------------------------------------------- */
 
     async createProject(input, draftPhotos) {
@@ -237,11 +249,16 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
 
     startGeneration(projectId) {
       apiSend<{ state: Snapshot }>("POST", `/projects/${projectId}/generation`)
-        .then(({ state }) => apply(state))
+        .then(({ state }) => {
+          apply(state);
+          const current = get().credits;
+          if (current !== null) set({ credits: current - 1 });
+        })
         .catch((error: Error) => {
           if (error instanceof ApiError && error.code === "NO_CREDITS") {
-            toast.error(error.message);
-            window.location.assign("/billing");
+            // The full-page navigation below wipes any toast fired now, so
+            // the notice is rendered on the billing page itself instead.
+            window.location.assign("/billing?reason=no-credits");
             return;
           }
           toast.error(error.message);

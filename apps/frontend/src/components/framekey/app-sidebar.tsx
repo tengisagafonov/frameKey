@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { useLocation, useNavigate } from "react-router";
 import {
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { signOut, useAuth } from "@/lib/auth";
 import { fetchBilling } from "@/lib/billing";
+import { useFrameKey } from "@/lib/store";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,8 @@ const NAV: NavItem[] = [
 
 function CreditsBadge() {
   const location = useLocation();
-  const [credits, setCredits] = useState<number | null>(null);
+  const credits = useFrameKey((s) => s.credits);
+  const setCredits = useFrameKey((s) => s.setCredits);
   useEffect(() => {
     let live = true;
     fetchBilling()
@@ -43,7 +45,7 @@ function CreditsBadge() {
     return () => {
       live = false;
     };
-  }, [location.pathname]);
+  }, [location.pathname, setCredits]);
   if (credits === null) return null;
   return (
     <span className="ml-auto rounded-full bg-sunken px-2 py-0.5 text-[11px] text-ink-muted">

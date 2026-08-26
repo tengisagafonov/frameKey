@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { AppHeader } from "@/components/framekey/app-header";
 import { Button } from "@/components/ui/button";
 import { confirmCheckout } from "@/lib/billing";
+import { useFrameKey } from "@/lib/store";
 
 type State =
   | { kind: "working" }
@@ -14,6 +15,7 @@ export default function BillingSuccessPage() {
   const [params] = useSearchParams();
   const sessionId = params.get("session_id");
   const [state, setState] = useState<State>({ kind: "working" });
+  const setCredits = useFrameKey((s) => s.setCredits);
 
   useEffect(() => {
     if (!sessionId) {
@@ -21,9 +23,12 @@ export default function BillingSuccessPage() {
       return;
     }
     confirmCheckout(sessionId)
-      .then(({ credits }) => setState({ kind: "done", credits }))
+      .then(({ credits }) => {
+        setCredits(credits);
+        setState({ kind: "done", credits });
+      })
       .catch((error: Error) => setState({ kind: "error", message: error.message }));
-  }, [sessionId]);
+  }, [sessionId, setCredits]);
 
   return (
     <>

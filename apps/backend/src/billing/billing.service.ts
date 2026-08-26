@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ForbiddenException,
   HttpException,
@@ -14,6 +15,28 @@ import { STRIPE_CLIENT } from "./stripe.client";
 import type { StripeCheckout } from "./stripe.client";
 
 export const SIGNUP_BONUS = 2;
+
+/** Structural check: the Stripe SDK throws plain objects, not a class we import here. */
+function isStripeError(error: unknown): error is { type: string; code?: string; message?: string } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    typeof (error as { type: unknown }).type === "string" &&
+    String((error as { type: unknown }).type).startsWith("Stripe")
+  );
+}
+
+/** Maps a thrown Stripe SDK error onto the spec's 400/502 contract. */
+function mapStripeError(error: unknown): never {
+  if (isStripeError(error)) {
+    if (error.code === "resource_missing") {
+      throw new BadRequestException("Unknown checkout session");
+    }
+    throw new BadGatewayException(error.message ?? "Stripe request failed");
+  }
+  throw error;
+}
 
 @Injectable()
 export class BillingService {
@@ -45,13 +68,18 @@ export class BillingService {
     const price = priceIdFor(pack.key);
     if (!price) throw new ServiceUnavailableException("Billing is not configured");
     const origin = process.env.FRONTEND_URL ?? "http://localhost:5173";
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      line_items: [{ price, quantity: 1 }],
-      metadata: { userId, packKey: pack.key, credits: String(pack.credits) },
-      success_url: `${origin}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/billing`,
-    });
+    let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>;
+    try {
+      session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        line_items: [{ price, quantity: 1 }],
+        metadata: { userId, packKey: pack.key, credits: String(pack.credits) },
+        success_url: `${origin}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/billing`,
+      });
+    } catch (error) {
+      mapStripeError(error);
+    }
     if (!session.url) throw new ServiceUnavailableException("Stripe returned no checkout URL");
     return { url: session.url };
   }
@@ -59,7 +87,12 @@ export class BillingService {
   /** Idempotent: a session grants its credits at most once, ever. */
   async confirm(userId: string, sessionId: string): Promise<BillingAccount> {
     const stripe = this.requireStripe();
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    let session: Awaited<ReturnType<typeof stripe.checkout.sessions.retrieve>>;
+    try {
+      session = await stripe.checkout.sessions.retrieve(sessionId);
+    } catch (error) {
+      mapStripeError(error);
+    }
     if (session.metadata?.userId !== userId) {
       throw new ForbiddenException("This purchase belongs to a different account");
     }
@@ -71,6 +104,9 @@ export class BillingService {
       throw new BadRequestException("Session carries no credit amount");
     }
     const account = this.getAccount(userId);
+    // Idempotency depends on no `await` between this check and the mutate
+    // below: this window must stay synchronous, or two concurrent confirms
+    // for the same session could both pass the check and double-fulfill.
     if (account.fulfilledSessionIds.includes(sessionId)) return account;
     const next = this.db.mutate((s) => ({
       ...s,

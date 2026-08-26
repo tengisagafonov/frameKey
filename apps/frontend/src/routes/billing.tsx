@@ -1,23 +1,36 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/framekey/app-header";
 import { Button } from "@/components/ui/button";
 import { fetchBilling, startCheckout, type BillingOverview } from "@/lib/billing";
+import { useFrameKey } from "@/lib/store";
 
 export default function BillingPage() {
   const [overview, setOverview] = useState<BillingOverview | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const outOfCredits = params.get("reason") === "no-credits";
+  const setCredits = useFrameKey((s) => s.setCredits);
 
   useEffect(() => {
     let live = true;
     fetchBilling()
-      .then((b) => live && setOverview(b))
+      .then((b) => {
+        if (!live) return;
+        setOverview(b);
+        setCredits(b.credits);
+      })
       .catch((error: Error) => live && toast.error(error.message));
     return () => {
       live = false;
     };
-  }, []);
+  }, [setCredits]);
+
+  useEffect(() => {
+    if (outOfCredits) toast.error("You're out of credits — buy a pack to keep generating.");
+  }, [outOfCredits]);
 
   async function buy(pack: string) {
     setBuying(pack);
