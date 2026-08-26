@@ -9,6 +9,7 @@ import {
   ReactFlow,
   type Edge,
   type Node,
+  type NodeChange,
   type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -198,6 +199,9 @@ export default function FlowPage() {
   const projectId = params.get("project") ?? active[0]?.id;
   const project = projects.find((p) => p.id === projectId);
 
+  // Dragged-node positions override the defaults; the graph itself stays
+  // derived from project state.
+  const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [keys, setKeys] = useState<KeysStatus | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
   const [openrouterDraft, setOpenrouterDraft] = useState("");
@@ -262,7 +266,7 @@ export default function FlowPage() {
     ): Node<OutputNodeData> => ({
       id: key,
       type: "output",
-      position: { x, y },
+      position: positions[key] ?? { x, y },
       data: {
         label: OUTPUT_LABELS[key],
         status: statusFor(key),
@@ -275,13 +279,13 @@ export default function FlowPage() {
       {
         id: "source",
         type: "source",
-        position: { x: 0, y: 280 },
+        position: positions["source"] ?? { x: 0, y: 280 },
         data: { name: project?.name ?? "Property", photoCount },
       } satisfies Node<SourceNodeData>,
       {
         id: "engine",
         type: "engine",
-        position: { x: 0, y: 420 },
+        position: positions["engine"] ?? { x: 0, y: 420 },
         data: { keys, onOpen: () => setKeysOpen(true) },
       } satisfies Node<EngineNodeData>,
       outputNode("enhanced-photos", 300, 60),
@@ -324,7 +328,20 @@ export default function FlowPage() {
       ),
     ];
     return { nodes: ns, edges: es };
-  }, [photos, projectId, project, keys, running, statusFor, toggle, open]);
+  }, [photos, projectId, project, keys, running, statusFor, toggle, open, positions]);
+
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    setPositions((prev) => {
+      let next = prev;
+      for (const change of changes) {
+        if (change.type === "position" && change.position) {
+          if (next === prev) next = { ...prev };
+          next[change.id] = change.position;
+        }
+      }
+      return next;
+    });
+  }, []);
 
   async function submitKeys() {
     setSavingKeys(true);
@@ -418,6 +435,7 @@ export default function FlowPage() {
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
+                onNodesChange={onNodesChange}
                 nodeTypes={nodeTypes}
                 fitView
                 proOptions={{ hideAttribution: true }}
