@@ -1,7 +1,9 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLocation, useNavigate } from "react-router";
 import {
+  CreditCard,
   Download,
   Home,
   LayoutTemplate,
@@ -11,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOut, useAuth } from "@/lib/auth";
+import { fetchBilling } from "@/lib/billing";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +28,29 @@ const NAV: NavItem[] = [
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/brand-kit", label: "Brand Kit", icon: Palette },
   { href: "/exports", label: "Exports", icon: Download },
+  { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+function CreditsBadge() {
+  const location = useLocation();
+  const [credits, setCredits] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchBilling()
+      .then((b) => live && setCredits(b.credits))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [location.pathname]);
+  if (credits === null) return null;
+  return (
+    <span className="ml-auto rounded-full bg-sunken px-2 py-0.5 text-[11px] text-ink-muted">
+      {credits}
+    </span>
+  );
+}
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
@@ -51,6 +75,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           >
             <item.icon className="size-4 shrink-0" aria-hidden />
             {item.label}
+            {item.href === "/billing" && <CreditsBadge />}
           </Link>
         );
       })}

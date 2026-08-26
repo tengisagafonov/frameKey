@@ -20,7 +20,7 @@ import type {
   SocialAsset,
   Tone,
 } from "@/lib/shared";
-import { apiGet, apiSend, apiUpload } from "@/lib/api";
+import { apiGet, apiSend, apiUpload, ApiError } from "@/lib/api";
 
 export type { NewProjectInput };
 
@@ -236,7 +236,16 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
     /* --- Generation ------------------------------------------------------ */
 
     startGeneration(projectId) {
-      run(apiSend("POST", `/projects/${projectId}/generation`));
+      apiSend<{ state: Snapshot }>("POST", `/projects/${projectId}/generation`)
+        .then(({ state }) => apply(state))
+        .catch((error: Error) => {
+          if (error instanceof ApiError && error.code === "NO_CREDITS") {
+            toast.error(error.message);
+            window.location.assign("/billing");
+            return;
+          }
+          toast.error(error.message);
+        });
     },
 
     /** Pulls the snapshot; the server settles finished runs before replying. */
