@@ -46,14 +46,14 @@ export class BillingService {
   ) {}
 
   getAccount(userId: string): BillingAccount {
-    const existing = this.db.state.accounts.find((a) => a.userId === userId);
+    const existing = this.db.globalState.accounts.find((a) => a.userId === userId);
     if (existing) return existing;
     const account: BillingAccount = {
       userId,
       credits: SIGNUP_BONUS,
       fulfilledSessionIds: [],
     };
-    this.db.mutate((s) => ({ ...s, accounts: [...s.accounts, account] }));
+    this.db.mutateGlobal((s) => ({ ...s, accounts: [...s.accounts, account] }));
     return account;
   }
 
@@ -108,7 +108,7 @@ export class BillingService {
     // below: this window must stay synchronous, or two concurrent confirms
     // for the same session could both pass the check and double-fulfill.
     if (account.fulfilledSessionIds.includes(sessionId)) return account;
-    const next = this.db.mutate((s) => ({
+    const next = this.db.mutateGlobal((s) => ({
       ...s,
       accounts: s.accounts.map((a) =>
         a.userId === userId
@@ -131,7 +131,7 @@ export class BillingService {
         402,
       );
     }
-    this.db.mutate((s) => ({
+    this.db.mutateGlobal((s) => ({
       ...s,
       accounts: s.accounts.map((a) =>
         a.userId === userId ? { ...a, credits: a.credits - 1 } : a,

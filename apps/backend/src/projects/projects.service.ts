@@ -1,18 +1,6 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
-import {
-  PLAN_LABELS,
-  PLAN_PROJECT_LIMITS,
-  type NewProjectInput,
-  type Project,
-  type ProjectStatus,
-} from "../shared";
-import { BillingService } from "../billing/billing.service";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import type { NewProjectInput, Project, ProjectStatus } from "../shared";
 import { DbService, DbState } from "../db/db.service";
-import { RequestContext } from "../db/request-context";
 import { nowIso } from "../domain/time";
 import { GeoService } from "./geo.service";
 
@@ -20,27 +8,12 @@ import { GeoService } from "./geo.service";
 export class ProjectsService {
   constructor(
     private readonly db: DbService,
-    private readonly billing: BillingService,
     private readonly geo: GeoService,
   ) {}
-
-  /** The plan's project cap; enforced only for real (per-user) sessions. */
-  private async assertUnderLimit(): Promise<void> {
-    const ctx = RequestContext.current();
-    if (!ctx || !this.billing.available) return;
-    const { plan } = await this.billing.subscription(ctx.userId);
-    const limit = PLAN_PROJECT_LIMITS[plan];
-    if (limit !== null && this.db.state.projects.length >= limit) {
-      throw new ForbiddenException(
-        `The ${PLAN_LABELS[plan]} plan allows ${limit} project${limit === 1 ? "" : "s"}. Upgrade in Settings → Billing to add more.`,
-      );
-    }
-  }
 
   async create(
     input: NewProjectInput,
   ): Promise<{ projectId: string; state: DbState }> {
-    await this.assertUnderLimit();
     const id = this.db.uid("prj");
     const at = nowIso();
     const project: Project = {

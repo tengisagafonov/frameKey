@@ -119,6 +119,8 @@ function namespaceSeed(s: DbState, ns: string): DbState {
       shareToken: m(e.shareToken),
     })),
     jobs: s.jobs.map((j) => ({ ...j, id: m(j.id), projectId: m(j.projectId) })),
+    // Billing accounts are keyed by userId already; no namespacing needed.
+    accounts: s.accounts,
   };
 }
 
@@ -131,6 +133,7 @@ function blankState(ns: string): DbState {
     brochures: [],
     exports: [],
     jobs: [],
+    accounts: [],
     brandKit: {
       id: `bk-${ns}`,
       companyName: "",
@@ -270,6 +273,9 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       exports: exports_.map(rowToExport),
       jobs: jobs.map(rowToJob),
       brandKit: kits.length > 0 ? rowToBrandKit(kits[0]) : blankState(ns).brandKit,
+      // Billing accounts live in the process-global file store (globalState),
+      // not in per-user Supabase rows — see BillingService.
+      accounts: [],
     };
 
     this.users.set(userId, {
@@ -291,6 +297,21 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
   get state(): DbState {
     const user = this.userEntry();
     return user ? user.entry.state : this.current;
+  }
+
+  /**
+   * The process-global snapshot, ignoring any per-user request context.
+   * Billing accounts live here: they are keyed by userId and must survive
+   * restarts, and the per-user Supabase rows have no accounts table.
+   */
+  get globalState(): DbState {
+    return this.current;
+  }
+
+  mutateGlobal(fn: (s: DbState) => DbState): DbState {
+    this.current = fn(this.current);
+    this.scheduleFileSave();
+    return this.current;
   }
 
   mutate(fn: (s: DbState) => DbState): DbState {
