@@ -61,7 +61,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
     try {
       const raw = await readFile(this.dbFile, "utf8");
       const parsed = JSON.parse(raw) as DbState;
-      this.current = { accounts: [], ...parsed };
+      this.current = { ...parsed, accounts: parsed.accounts ?? [] };
     } catch {
       this.current = this.seed();
       await this.flush();
