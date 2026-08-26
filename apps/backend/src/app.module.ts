@@ -31,6 +31,7 @@ class HealthController {
 @Module({
   imports: [
     AuthModule,
+    BillingModule,
     DbModule,
     StateModule,
     ProjectsModule,
@@ -42,7 +43,6 @@ class HealthController {
     ExportsModule,
     BrandModule,
     DemoModule,
-    BillingModule,
   ],
   controllers: [HealthController],
 })

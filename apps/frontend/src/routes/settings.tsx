@@ -3,7 +3,6 @@ import { useNavigate } from "react-router";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/framekey/app-header";
-import { BillingPanel } from "@/components/framekey/billing-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,8 +52,6 @@ export default function SettingsPage() {
                 </div>
               </div>
             </section>
-
-            <BillingPanel />
 
             <section className="rounded-lg border border-hairline bg-surface p-5">
               <h2 className="fk-section-title text-[20px]">Defaults</h2>

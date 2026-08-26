@@ -13,6 +13,16 @@ async function authHeaders(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
 async function parse<T>(res: Response): Promise<T> {
   if (res.status === 401) {
     // Only react when a live session was actually rejected. A 401 with no
@@ -32,14 +42,16 @@ async function parse<T>(res: Response): Promise<T> {
   }
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
+    let code: string | undefined;
     try {
       const body = await res.json();
       if (typeof body?.message === "string") message = body.message;
       else if (Array.isArray(body?.message)) message = body.message.join("; ");
+      if (typeof body?.code === "string") code = body.code;
     } catch {
       // Non-JSON error body; the status line is all we have.
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status, code);
   }
   return (await res.json()) as T;
 }
