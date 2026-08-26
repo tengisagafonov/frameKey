@@ -4,6 +4,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import AppLayout from "@/routes/app-layout";
+import BillingPage from "@/routes/billing";
+import BillingSuccessPage from "@/routes/billing-success";
 import BrandKitPage from "@/routes/brand-kit";
 import ExportsPage from "@/routes/exports";
 import HomePage from "@/routes/home";
@@ -72,6 +74,8 @@ const router = createBrowserRouter([
       { path: "/templates", element: <TemplatesPage /> },
       { path: "/exports", element: <ExportsPage /> },
       { path: "/brand-kit", element: <BrandKitPage /> },
+      { path: "/billing", element: <BillingPage /> },
+      { path: "/billing/success", element: <BillingSuccessPage /> },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/kitchen-sink", element: <KitchenSinkPage /> },
     ],
