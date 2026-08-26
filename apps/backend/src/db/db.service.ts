@@ -231,7 +231,19 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       cached.token = token;
       return;
     }
+    try {
+      await this.loadUser(userId, token);
+    } catch (error) {
+      // A cold-start burst of eight parallel selects occasionally drops one;
+      // a single retry beats bouncing the whole request with a 503.
+      this.logger.warn(
+        `load ${userId} failed once, retrying: ${(error as Error).message}`,
+      );
+      await this.loadUser(userId, token);
+    }
+  }
 
+  private async loadUser(userId: string, token: string): Promise<void> {
     const [projects, photos, copyAssets, socialAssets, brochures, exports_, jobs, kits] =
       await Promise.all([
         restSelect<Record<string, unknown>>(token, "projects"),

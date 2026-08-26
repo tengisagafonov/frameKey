@@ -105,8 +105,11 @@ export default function CopyPage() {
                 }
                 onRestore={(index) => restoreVersion(active.id, index)}
                 onRegenerate={() => {
-                  regenerateCopy(active.id);
-                  toast.success("Regenerated");
+                  toast.promise(regenerateCopy(active.id), {
+                    loading: "Rewriting with the AI copywriter…",
+                    success: "Regenerated from your photos and facts",
+                    error: (e: Error) => e.message,
+                  });
                 }}
               />
             )}
