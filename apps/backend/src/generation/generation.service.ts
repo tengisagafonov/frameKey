@@ -60,7 +60,7 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
       this.llmRuns.set(job.id, { done: false, copy: null });
       const project = this.db.state.projects.find((p) => p.id === projectId)!;
       const photos = this.db.state.photos.filter(
-        (p) => p.projectId === projectId,
+        (p) => p.projectId === projectId && !p.hidden,
       );
       void generateSeedCopy(project, photos)
         .catch(() => null)
@@ -113,7 +113,10 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
           photos = photos.map((p) => enhanced.find((e) => e.id === p.id) ?? p);
         }
 
-        const nextPhotos = photos.filter((p) => p.projectId === project.id);
+        // Hidden photos stay in the library but never reach the outputs.
+        const nextPhotos = photos.filter(
+          (p) => p.projectId === project.id && !p.hidden,
+        );
         const llmCopy = this.llmRuns.get(job.id)?.copy ?? undefined;
 
         copyAssets = [

@@ -101,8 +101,13 @@ export default function BrochurePage() {
             {/* Large preview */}
             <div className="min-w-0">
               {active ? (
-                <div className="mx-auto w-full max-w-[560px] overflow-hidden rounded-lg border border-hairline bg-surface shadow-raised">
-                  <div className="aspect-[210/297]">
+                /*
+                 * A4 sheet, sized to fit: width-driven on small screens,
+                 * height-driven on large ones so the whole page is always
+                 * visible without scrolling.
+                 */
+                <div className="mx-auto w-full max-w-[420px] overflow-hidden rounded-lg border border-hairline bg-surface shadow-raised lg:h-[calc(100dvh-310px)] lg:max-h-[820px] lg:min-h-[420px] lg:w-fit lg:max-w-none">
+                  <div className="aspect-[210/297] lg:h-full">
                     <PagePreview
                       page={active}
                       project={project}

@@ -107,10 +107,15 @@ function buildPhotos(
   return specs.map((spec, i) => ({
     id: `${projectId}-ph${i + 1}`,
     projectId,
+    name: spec.file.split("/").pop() ?? `photo-${i + 1}`,
     originalUrl: spec.file,
     enhancedUrl: spec.enhanced ? spec.file : undefined,
     category: spec.category,
     isCover: spec.cover ?? i === 0,
+    favorite: false,
+    hidden: false,
+    sortOrder: i,
+    status: "ready" as const,
     rotation: 0 as const,
     quality: {
       width: spec.width ?? 1400,

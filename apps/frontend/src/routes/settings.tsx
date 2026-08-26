@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/framekey/app-header";
+import { BillingPanel } from "@/components/framekey/billing-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,6 +54,8 @@ export default function SettingsPage() {
               </div>
             </section>
 
+            <BillingPanel />
+
             <section className="rounded-lg border border-hairline bg-surface p-5">
               <h2 className="fk-section-title text-[20px]">Defaults</h2>
               <div className="mt-4 space-y-4">
@@ -102,22 +105,22 @@ export default function SettingsPage() {
             </section>
 
             <section className="rounded-lg border border-hairline bg-surface p-5">
-              <h2 className="fk-section-title text-[20px]">Prototype data</h2>
+              <h2 className="fk-section-title text-[20px]">Sample data</h2>
               <p className="mt-2 text-[14px] leading-relaxed text-ink-muted">
-                Everything you do here is stored in this browser only. Nothing is
-                uploaded, and generation is simulated rather than run against a
-                model.
+                Your projects are stored in your account. Loading the sample
+                properties replaces everything currently in it with the six
+                demo listings.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   onClick={() => {
                     resetDemo();
-                    toast.success("Prototype data reset");
+                    toast.success("Sample properties loaded");
                     navigate("/projects");
                   }}
                 >
-                  Reset to the sample properties
+                  Load the sample properties
                 </Button>
                 <Button variant="ghost" asChild>
                   <Link to="/kitchen-sink">Open component gallery</Link>

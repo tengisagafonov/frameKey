@@ -77,7 +77,47 @@ export interface EditRecord {
   /** Human-readable action, e.g. "Adjust lighting". Never a prompt. */
   label: string;
   appliedAt: string;
+  /**
+   * The image this edit produced. The newest edit's file is what
+   * `Photo.enhancedUrl` points at; absent for legacy simulated edits.
+   */
+  url?: string;
 }
+
+/** Named AI editor modules, mirroring the tools agents know from Nodalview. */
+export type AiEditModule =
+  | "magic-enhance"
+  | "perspective-correction"
+  | "magic-eraser"
+  | "tidy"
+  | "sky-replacement"
+  | "empty-room"
+  | "furnish-room";
+
+export const AI_EDIT_MODULES: Record<
+  AiEditModule,
+  { label: string; kind: EditKind; bulk: boolean }
+> = {
+  "magic-enhance": { label: "Magic enhance", kind: "enhancement", bulk: true },
+  "perspective-correction": {
+    label: "Correct perspective",
+    kind: "enhancement",
+    bulk: true,
+  },
+  "magic-eraser": { label: "Remove clutter", kind: "cleanup", bulk: false },
+  tidy: { label: "Tidy room", kind: "cleanup", bulk: true },
+  "sky-replacement": {
+    label: "Replace sky",
+    kind: "virtual-staging",
+    bulk: false,
+  },
+  "empty-room": { label: "Empty the room", kind: "virtual-staging", bulk: false },
+  "furnish-room": {
+    label: "Furnish room",
+    kind: "virtual-staging",
+    bulk: false,
+  },
+};
 
 export interface PhotoQuality {
   width: number;
@@ -89,16 +129,26 @@ export interface PhotoQuality {
 export interface Photo {
   id: string;
   projectId: string;
+  /** Original file name, editable like Nodalview's photo name. */
+  name: string;
   /** Path to the untouched upload. Always kept. */
   originalUrl: string;
   /**
-   * Present once the photo has been processed. In this prototype the enhanced
-   * variant is the same file rendered through a CSS filter — there is no model
-   * behind it.
+   * Present once the photo has an applied edit: the newest edit's output.
+   * AI modules write real files; legacy simulated edits reuse the original
+   * rendered through a CSS filter.
    */
   enhancedUrl?: string;
   category: PhotoCategory;
   isCover: boolean;
+  favorite: boolean;
+  /** Hidden photos stay in the library but are excluded from outputs. */
+  hidden: boolean;
+  /** Manual gallery position within the project (drag-to-reorder). */
+  sortOrder: number;
+  /** processing while an AI module runs; failed keeps `error` for retry UI. */
+  status: "processing" | "ready" | "failed";
+  error?: string;
   rotation: 0 | 90 | 180 | 270;
   quality: PhotoQuality;
   edits: EditRecord[];
@@ -347,6 +397,45 @@ export interface Project {
   settings: ProjectSettings;
   createdAt: string;
   updatedAt: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Billing                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export type Plan = "free" | "starter" | "standard" | "agency";
+
+/** null = unlimited. */
+export const PLAN_PROJECT_LIMITS: Record<Plan, number | null> = {
+  free: 2,
+  starter: 10,
+  standard: 50,
+  agency: null,
+};
+
+export const PLAN_LABELS: Record<Plan, string> = {
+  free: "Free",
+  starter: "Starter",
+  standard: "Standard",
+  agency: "Agency",
+};
+
+export interface PlanPrice {
+  /** Minor units, e.g. pence. */
+  amount: number;
+  currency: string;
+  interval: string;
+}
+
+export interface BillingStatus {
+  plan: Plan;
+  /** Stripe subscription status when subscribed, e.g. "active". */
+  subscriptionStatus?: string;
+  currentPeriodEnd?: string;
+  projectLimit: number | null;
+  projectCount: number;
+  /** Advertised prices for the paid plans, when Stripe is configured. */
+  prices: Partial<Record<Exclude<Plan, "free">, PlanPrice>>;
 }
 
 /* -------------------------------------------------------------------------- */

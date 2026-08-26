@@ -10,12 +10,17 @@ export class DemoController {
   @Post("reset")
   async reset() {
     const state = this.db.reset();
-    // Seeded photos live in the frontend's /mock statics; anything in the
-    // uploads dir was user-added and is now orphaned.
-    const files = await readdir(this.db.uploadsDir).catch(() => []);
-    await Promise.all(
-      files.map((f) => unlink(join(this.db.uploadsDir, f)).catch(() => undefined)),
-    );
+    // Seeded photos live in the frontend's /mock statics. The local uploads
+    // dir is only swept in single-user file mode — with Supabase, photos live
+    // in Storage and other users' fallback files must not be touched.
+    if (!this.db.usersEnabled()) {
+      const files = await readdir(this.db.uploadsDir).catch(() => []);
+      await Promise.all(
+        files.map((f) =>
+          unlink(join(this.db.uploadsDir, f)).catch(() => undefined),
+        ),
+      );
+    }
     return { state };
   }
 }

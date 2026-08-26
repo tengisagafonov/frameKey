@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import type {
+  AiEditModule,
   BrandKit,
   BrochureDoc,
   CopyAsset,
@@ -66,6 +67,17 @@ interface FrameKeyState extends Snapshot {
   setCoverPhoto: (photoId: string) => void;
   setPhotoCategory: (photoId: string, category: PhotoCategory) => void;
   rotatePhoto: (photoId: string) => void;
+  setPhotoFavorite: (photoId: string, favorite: boolean) => void;
+  setPhotoHidden: (photoId: string, hidden: boolean) => void;
+  renamePhoto: (photoId: string, name: string) => void;
+  reorderPhotos: (projectId: string, order: string[]) => void;
+  bulkPhotos: (
+    projectId: string,
+    ids: string[],
+    action: "favorite" | "unfavorite" | "hide" | "show" | "delete",
+  ) => void;
+  autoCategorise: (projectId: string) => Promise<number>;
+  applyAiEdit: (photoId: string, module: AiEditModule) => void;
   applyPhotoEdit: (photoId: string, kind: EditKind, label: string) => void;
   revertPhotoEdits: (photoId: string) => void;
 
@@ -225,6 +237,39 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
       run(apiSend("PATCH", `/photos/${photoId}`, { rotate: true }));
     },
 
+    setPhotoFavorite(photoId, favorite) {
+      run(apiSend("PATCH", `/photos/${photoId}`, { favorite }));
+    },
+
+    setPhotoHidden(photoId, hidden) {
+      run(apiSend("PATCH", `/photos/${photoId}`, { hidden }));
+    },
+
+    renamePhoto(photoId, name) {
+      run(apiSend("PATCH", `/photos/${photoId}`, { name }));
+    },
+
+    reorderPhotos(projectId, order) {
+      run(apiSend("POST", `/projects/${projectId}/photos/reorder`, { order }));
+    },
+
+    bulkPhotos(projectId, ids, action) {
+      run(apiSend("POST", `/projects/${projectId}/photos/bulk`, { ids, action }));
+    },
+
+    applyAiEdit(photoId, module) {
+      run(apiSend("POST", `/photos/${photoId}/ai`, { module }));
+    },
+
+    async autoCategorise(projectId) {
+      const { state, updated } = await apiSend<{
+        state: Snapshot;
+        updated: number;
+      }>("POST", `/projects/${projectId}/photos/auto-categorise`);
+      apply(state);
+      return updated;
+    },
+
     applyPhotoEdit(photoId, kind, label) {
       run(apiSend("POST", `/photos/${photoId}/edits`, { kind, label }));
     },
@@ -325,7 +370,9 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
 /* -------------------------------------------------------------------------- */
 
 export function projectPhotos(state: FrameKeyState, projectId: string): Photo[] {
-  return state.photos.filter((p) => p.projectId === projectId);
+  return state.photos
+    .filter((p) => p.projectId === projectId)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export function coverPhoto(

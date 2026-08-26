@@ -1,5 +1,13 @@
-import { Controller, Get, Module } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+} from "@nestjs/common";
 import { AuthModule } from "./auth/auth.module";
+import { BillingModule } from "./billing/billing.module";
+import { StateMiddleware } from "./db/state.middleware";
 import { BrandModule } from "./brand/brand.module";
 import { BrochureModule } from "./brochure/brochure.module";
 import { CopyModule } from "./copy/copy.module";
@@ -34,7 +42,12 @@ class HealthController {
     ExportsModule,
     BrandModule,
     DemoModule,
+    BillingModule,
   ],
   controllers: [HealthController],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(StateMiddleware).forRoutes("*");
+  }
+}

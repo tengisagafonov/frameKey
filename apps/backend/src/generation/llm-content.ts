@@ -90,10 +90,16 @@ export async function generateSeedCopy(
   if (!apiKey) return null;
   const model = process.env.OPENROUTER_MODEL ?? "anthropic/claude-sonnet-4.5";
 
+  // Local files are inlined as data URLs; Storage photos are already https
+  // links the model can fetch directly.
   const images = photos
     .filter((p) => p.category !== "floor-plan")
     .slice(0, MAX_PHOTOS)
-    .map((p) => photoDataUrl(p.originalUrl))
+    .map(
+      (p) =>
+        photoDataUrl(p.originalUrl) ??
+        (p.originalUrl.startsWith("http") ? p.originalUrl : null),
+    )
     .filter((url): url is string => url !== null);
 
   const content: Array<Record<string, unknown>> = [
