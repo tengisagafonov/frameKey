@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import type { BillingAccount } from "../shared";
 import { DbService } from "../db/db.service";
+import { nowIso } from "../domain/time";
 import { CREDIT_PACKS, packByKey, priceIdFor } from "./packs";
 import { STRIPE_CLIENT } from "./stripe.client";
 import type { StripeCheckout } from "./stripe.client";
@@ -52,6 +53,7 @@ export class BillingService {
       userId,
       credits: SIGNUP_BONUS,
       fulfilledSessionIds: [],
+      purchases: [],
     };
     this.db.mutateGlobal((s) => ({ ...s, accounts: [...s.accounts, account] }));
     return account;
@@ -126,6 +128,15 @@ export class BillingService {
               ...a,
               credits: a.credits + credits,
               fulfilledSessionIds: [...a.fulfilledSessionIds, sessionId],
+              purchases: [
+                ...a.purchases,
+                {
+                  sessionId,
+                  packKey: session.metadata?.packKey ?? "unknown",
+                  credits,
+                  at: nowIso(),
+                },
+              ],
             }
           : a,
       ),

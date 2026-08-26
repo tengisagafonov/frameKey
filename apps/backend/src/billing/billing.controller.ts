@@ -9,8 +9,10 @@ export class BillingController {
 
   @Get()
   overview(@CurrentUser() user: AuthUser) {
+    const account = this.billing.getAccount(user.userId);
     return {
-      credits: this.billing.getAccount(user.userId).credits,
+      credits: account.credits,
+      purchases: account.purchases,
       packs: this.billing.packs(),
     };
   }

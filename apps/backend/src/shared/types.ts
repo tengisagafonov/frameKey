@@ -10,10 +10,18 @@
 /* Billing                                                                     */
 /* -------------------------------------------------------------------------- */
 
+export interface BillingPurchase {
+  sessionId: string;
+  packKey: string;
+  credits: number;
+  at: string;
+}
+
 export interface BillingAccount {
   userId: string;
   credits: number;
   fulfilledSessionIds: string[];
+  purchases: BillingPurchase[];
 }
 
 export type ProjectStatus =

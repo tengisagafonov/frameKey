@@ -89,6 +89,42 @@ export default function BillingPage() {
                   </div>
                 ))}
               </div>
+
+              {overview.purchases.length > 0 && (
+                <section className="mt-10">
+                  <h2 className="fk-section-title text-[20px]">Purchase history</h2>
+                  <div className="mt-4 overflow-hidden rounded-lg border border-hairline bg-surface shadow-card">
+                    {[...overview.purchases].reverse().map((purchase) => {
+                      const pack = overview.packs.find(
+                        (p) => p.key === purchase.packKey,
+                      );
+                      return (
+                        <div
+                          key={purchase.sessionId}
+                          className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-3.5 last:border-b-0"
+                        >
+                          <div>
+                            <p className="text-[14px] text-ink">
+                              {pack ? pack.name : purchase.packKey} pack
+                            </p>
+                            <p className="mt-0.5 text-[12px] text-ink-muted">
+                              {new Date(purchase.at).toLocaleString()}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[14px] font-medium text-ink">
+                              +{purchase.credits} credits
+                            </p>
+                            <p className="mt-0.5 text-[12px] text-ink-muted">
+                              Paid{pack ? ` · €${pack.priceEur}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </>
           )}
         </div>

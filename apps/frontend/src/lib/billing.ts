@@ -7,8 +7,16 @@ export interface CreditPack {
   priceEur: number;
 }
 
+export interface BillingPurchase {
+  sessionId: string;
+  packKey: string;
+  credits: number;
+  at: string;
+}
+
 export interface BillingOverview {
   credits: number;
+  purchases: BillingPurchase[];
   packs: CreditPack[];
 }
 

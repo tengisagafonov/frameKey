@@ -90,7 +90,14 @@ describe("BillingService", () => {
 
   it("confirm grants credits exactly once per session", async () => {
     expect((await service.confirm("user-1", "cs_test_1")).credits).toBe(7);
-    expect((await service.confirm("user-1", "cs_test_1")).credits).toBe(7);
+    const again = await service.confirm("user-1", "cs_test_1");
+    expect(again.credits).toBe(7);
+    expect(again.purchases).toHaveLength(1);
+    expect(again.purchases[0]).toMatchObject({
+      sessionId: "cs_test_1",
+      packKey: "starter",
+      credits: 5,
+    });
   });
 
   it("confirm rejects an unpaid session", async () => {
