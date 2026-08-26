@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -54,5 +55,19 @@ describe("DbService", () => {
     const b = db.uid("prj");
     expect(a).toMatch(/^prj-/);
     expect(a).not.toBe(b);
+  });
+
+  it("defaults accounts to [] when loading a pre-billing db.json", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "framekey-db-accounts-"));
+    const db1 = new DbService(dir);
+    await db1.init();
+    // Simulate an old snapshot: strip the accounts key and rewrite the file.
+    const { accounts: _accounts, ...old } = db1.state;
+    await writeFile(join(dir, "db.json"), JSON.stringify(old), "utf8");
+
+    const db2 = new DbService(dir);
+    await db2.init();
+    expect(db2.state.accounts).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
   });
 });

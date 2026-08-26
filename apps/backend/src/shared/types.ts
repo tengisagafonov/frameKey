@@ -6,6 +6,16 @@
  * laid out, the brochure, and the exports.
  */
 
+/* -------------------------------------------------------------------------- */
+/* Billing                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export interface BillingAccount {
+  userId: string;
+  credits: number;
+  fulfilledSessionIds: string[];
+}
+
 export type ProjectStatus =
   | "draft"
   | "uploading"

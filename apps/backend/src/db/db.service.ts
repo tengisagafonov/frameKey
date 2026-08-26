@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type {
+  BillingAccount,
   BrandKit,
   BrochureDoc,
   CopyAsset,
@@ -22,6 +23,7 @@ export interface DbState {
   exports: ExportJob[];
   jobs: GenerationJob[];
   brandKit: BrandKit;
+  accounts: BillingAccount[];
 }
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -58,7 +60,8 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
     await mkdir(this.uploadsDir, { recursive: true });
     try {
       const raw = await readFile(this.dbFile, "utf8");
-      this.current = JSON.parse(raw) as DbState;
+      const parsed = JSON.parse(raw) as DbState;
+      this.current = { accounts: [], ...parsed };
     } catch {
       this.current = this.seed();
       await this.flush();
@@ -76,6 +79,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       exports: s.exports,
       jobs: s.jobs,
       brandKit: s.brandKit,
+      accounts: [],
     };
   }
 
