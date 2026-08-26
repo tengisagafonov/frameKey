@@ -1,0 +1,99 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type Stripe from "stripe";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DbService } from "../db/db.service";
+import { BillingService } from "./billing.service";
+import type { StripeCheckout } from "./stripe.client";
+
+function fakeStripe(overrides: Partial<Stripe.Checkout.Session> = {}) {
+  const created: Stripe.Checkout.SessionCreateParams[] = [];
+  const session = {
+    id: "cs_test_1",
+    url: "https://checkout.stripe.test/cs_test_1",
+    payment_status: "paid",
+    metadata: { userId: "user-1", packKey: "starter", credits: "5" },
+    ...overrides,
+  } as unknown as Stripe.Checkout.Session;
+  return {
+    created,
+    client: {
+      checkout: {
+        sessions: {
+          create: async (params: Stripe.Checkout.SessionCreateParams) => {
+            created.push(params);
+            return session;
+          },
+          retrieve: async () => session,
+        },
+      },
+    } satisfies StripeCheckout,
+  };
+}
+
+describe("BillingService", () => {
+  const dirs: string[] = [];
+  let db: DbService;
+  let fake: ReturnType<typeof fakeStripe>;
+  let service: BillingService;
+
+  beforeEach(async () => {
+    const dir = mkdtempSync(join(tmpdir(), "framekey-billing-"));
+    dirs.push(dir);
+    db = new DbService(dir);
+    await db.init();
+    fake = fakeStripe();
+    service = new BillingService(db, fake.client);
+  });
+
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+    delete process.env.STRIPE_PRICE_STARTER;
+    delete process.env.STRIPE_PRICE_STANDARD;
+    delete process.env.STRIPE_PRICE_AGENCY;
+  });
+
+  it("lazily creates an account with the signup bonus", () => {
+    expect(service.getAccount("user-1").credits).toBe(2);
+    expect(db.state.accounts).toHaveLength(1);
+  });
+
+  it("creates a checkout session for the pack's price with metadata", async () => {
+    process.env.STRIPE_PRICE_STARTER = "price_starter_test";
+    const { url } = await service.createCheckout("user-1", "starter");
+    expect(url).toBe("https://checkout.stripe.test/cs_test_1");
+    const params = fake.created[0];
+    expect(params.line_items).toEqual([{ price: "price_starter_test", quantity: 1 }]);
+    expect(params.metadata).toMatchObject({ userId: "user-1", packKey: "starter", credits: "5" });
+    expect(params.mode).toBe("payment");
+  });
+
+  it("rejects an unknown pack", async () => {
+    await expect(service.createCheckout("user-1", "mega")).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("confirm grants credits exactly once per session", async () => {
+    expect((await service.confirm("user-1", "cs_test_1")).credits).toBe(7);
+    expect((await service.confirm("user-1", "cs_test_1")).credits).toBe(7);
+  });
+
+  it("confirm rejects an unpaid session", async () => {
+    const unpaid = fakeStripe({ payment_status: "unpaid" });
+    service = new BillingService(db, unpaid.client);
+    await expect(service.confirm("user-1", "cs_test_1")).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("confirm rejects another user's session", async () => {
+    await expect(service.confirm("user-2", "cs_test_1")).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("consumeCredit decrements and 402s at zero", () => {
+    service.consumeCredit("user-1");
+    service.consumeCredit("user-1");
+    expect(() => service.consumeCredit("user-1")).toThrowError(
+      expect.objectContaining({ status: 402 }),
+    );
+    expect(service.getAccount("user-1").credits).toBe(0);
+  });
+});
