@@ -24,7 +24,7 @@ export class CopyController {
   }
 
   @Post("regenerate")
-  regenerate(@Param("assetId") id: string) {
-    return { state: this.copy.regenerate(id) };
+  async regenerate(@Param("assetId") id: string) {
+    return { state: await this.copy.regenerate(id) };
   }
 }

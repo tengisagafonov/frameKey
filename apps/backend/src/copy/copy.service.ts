@@ -3,6 +3,7 @@ import type { CopyAsset } from "../shared";
 import { DbService, DbState } from "../db/db.service";
 import { composeCopyAssets } from "../domain/compose";
 import { nowIso } from "../domain/time";
+import { generateSeedCopy } from "../generation/llm-content";
 
 @Injectable()
 export class CopyService {
@@ -56,14 +57,25 @@ export class CopyService {
     return this.updateText(assetId, revision.text, "Restored a version");
   }
 
-  regenerate(assetId: string): DbState {
+  /**
+   * Regenerates through the same vision model that wrote the copy in the
+   * first place — the photos and facts go back to the LLM. The template
+   * composer is only the no-key/failure fallback, never a downgrade of
+   * existing model output.
+   */
+  async regenerate(assetId: string): Promise<DbState> {
     const asset = this.asset(assetId);
     const project = this.db.state.projects.find(
       (p) => p.id === asset.projectId,
     );
     if (!project) return this.db.state;
 
-    const fresh = composeCopyAssets(project, nowIso()).find(
+    const photos = this.db.state.photos.filter(
+      (p) => p.projectId === project.id && !p.hidden,
+    );
+    const llmCopy = (await generateSeedCopy(project, photos)) ?? undefined;
+
+    const fresh = composeCopyAssets(project, nowIso(), llmCopy).find(
       (a) => a.kind === asset.kind,
     );
     if (!fresh) return this.db.state;
