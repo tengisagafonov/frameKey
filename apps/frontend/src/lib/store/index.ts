@@ -77,6 +77,7 @@ interface FrameKeyState extends Snapshot {
     action: "favorite" | "unfavorite" | "hide" | "show" | "delete",
   ) => void;
   autoCategorise: (projectId: string) => Promise<number>;
+  geocodeProject: (projectId: string) => void;
   applyAiEdit: (photoId: string, module: AiEditModule) => void;
   applyPhotoEdit: (photoId: string, kind: EditKind, label: string) => void;
   revertPhotoEdits: (photoId: string) => void;
@@ -263,6 +264,10 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
 
     applyAiEdit(photoId, module) {
       run(apiSend("POST", `/photos/${photoId}/ai`, { module }));
+    },
+
+    geocodeProject(projectId) {
+      run(apiSend("POST", `/projects/${projectId}/geocode`));
     },
 
     async autoCategorise(projectId) {

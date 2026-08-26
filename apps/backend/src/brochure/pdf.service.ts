@@ -162,11 +162,41 @@ export class BrochurePdfService {
         ${footer}
       </div>`;
 
-    const renderLocation = (title: string): string => `
+    // The neighbourhood map: OSM tiles positioned around the exact point.
+    const osmMap = (lat: number, lon: number): string => {
+      const zoom = 15;
+      const n = 2 ** zoom;
+      const xt = ((lon + 180) / 360) * n;
+      const rad = (lat * Math.PI) / 180;
+      const yt =
+        ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
+      const cx = Math.floor(xt);
+      const cy = Math.floor(yt);
+      let tiles = "";
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+          const tx = cx + dx;
+          const ty = cy + dy;
+          tiles += `<img src="https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png" style="position:absolute;width:256px;height:256px;max-width:none;left:calc(50% + ${((tx - xt) * 256).toFixed(1)}px);top:calc(50% + ${((ty - yt) * 256).toFixed(1)}px)">`;
+        }
+      }
+      return `<div class="map">${tiles}<span class="pin"></span><span class="map-attr">© OpenStreetMap contributors</span></div>`;
+    };
+
+    const renderLocation = (title: string, text?: string): string => `
       <div class="page body-page">
         <h2>${esc(title)}</h2>
         <p class="location-addr">${esc(project.address || project.name)}</p>
-        <div class="panel grow">
+        <div class="copy"><p>${esc(
+          text ||
+            "The immediate area offers local amenities and transport connections — ask the agent for a detailed area guide.",
+        )}</p></div>
+        ${
+          project.latitude !== undefined && project.longitude !== undefined
+            ? osmMap(project.latitude, project.longitude)
+            : ""
+        }
+        <div class="panel" style="margin-top:6mm">
           ${facts
             .map(([v, l]) => `<div class="panel-row"><span>${l}</span><b>${esc(v)}</b></div>`)
             .join("")}
@@ -202,7 +232,7 @@ export class BrochurePdfService {
               case "features":
                 return renderFeatures(page.title);
               case "location":
-                return renderLocation(page.title);
+                return renderLocation(page.title, page.text);
               case "agent":
                 return renderAgent(page.title);
             }
@@ -240,7 +270,10 @@ export class BrochurePdfService {
       .gallery.rows-2 { grid-template-rows: 1fr 1fr; }
       .gallery.rows-3 { grid-template-rows: 1fr 1fr 1fr; }
       .gallery img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 2mm; }
-      .location-addr { font-size: 16px; font-weight: 600; margin-bottom: 7mm; }
+      .location-addr { font-size: 16px; font-weight: 600; margin-bottom: 5mm; }
+      .map { position: relative; overflow: hidden; flex: 1; min-height: 70mm; border-radius: 2mm; border: 1px solid #dddcd6; }
+      .pin { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #e5484d; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+      .map-attr { position: absolute; right: 2mm; bottom: 1mm; font-size: 7px; color: #444; background: rgba(255,255,255,0.75); padding: 0 3px; border-radius: 2px; }
       .panel { border: 1px solid #dddcd6; border-radius: 2mm; padding: 8mm 10mm; background: #faf9f5; }
       .panel-row { display: flex; justify-content: space-between; padding: 3.5mm 0; border-bottom: 1px solid #eceae3; font-size: 12px; }
       .panel-row:last-child { border-bottom: none; }

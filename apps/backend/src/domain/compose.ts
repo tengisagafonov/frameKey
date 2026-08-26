@@ -282,15 +282,31 @@ export function composeSocialAssets(
   return assets;
 }
 
+/** The location page's fallback prose when the LLM hasn't written one. */
+function composeLocationText(project: Project): string {
+  return (
+    `Situated at ${project.address || project.name}. ` +
+    "The immediate area offers local amenities and transport connections — ask the agent for a detailed area guide."
+  );
+}
+
 export function composeBrochure(
   project: Project,
   photos: Photo[],
+  copy?: SeedCopy,
 ): BrochureDoc {
   const ids = photos.filter((p) => p.category !== "floor-plan").map((p) => p.id);
-  return buildBrochure(
+  const doc = buildBrochure(
     project.id,
     ids.length ? ids : photos.map((p) => p.id),
     project.settings.visualStyle,
     "complete",
   );
+  const locationText = copy?.location || composeLocationText(project);
+  return {
+    ...doc,
+    pages: doc.pages.map((p) =>
+      p.kind === "location" ? { ...p, text: locationText } : p,
+    ),
+  };
 }

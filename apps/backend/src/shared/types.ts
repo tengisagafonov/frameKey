@@ -254,6 +254,8 @@ export interface BrochurePage {
   title: string;
   included: boolean;
   photoIds: string[];
+  /** Page-specific prose, e.g. the location page's neighbourhood paragraph. */
+  text?: string;
 }
 
 export interface BrochureDoc {
@@ -381,6 +383,9 @@ export interface Project {
   id: string;
   name: string;
   address: string;
+  /** Geocoded from the address for the brochure map; absent until resolved. */
+  latitude?: number;
+  longitude?: number;
   propertyType: PropertyType;
   listingType: ListingType;
   /** Whole pounds. Rentals are per calendar month. */

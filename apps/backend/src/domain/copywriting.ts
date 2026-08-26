@@ -16,6 +16,8 @@ export interface SeedCopy {
   socialCaptions: string;
   email: string;
   agentNotes: string;
+  /** 2-3 sentences about the area, for the brochure's location page. */
+  location?: string;
 }
 
 export const WREN_STREET_COPY: SeedCopy = {

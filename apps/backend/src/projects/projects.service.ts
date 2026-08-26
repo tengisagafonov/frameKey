@@ -14,12 +14,14 @@ import { BillingService } from "../billing/billing.service";
 import { DbService, DbState } from "../db/db.service";
 import { RequestContext } from "../db/request-context";
 import { nowIso } from "../domain/time";
+import { GeoService } from "./geo.service";
 
 @Injectable()
 export class ProjectsService {
   constructor(
     private readonly db: DbService,
     private readonly billing: BillingService,
+    private readonly geo: GeoService,
   ) {}
 
   /** The plan's project cap; enforced only for real (per-user) sessions. */
@@ -74,6 +76,8 @@ export class ProjectsService {
       ...s,
       projects: [project, ...s.projects],
     }));
+    // Resolve the address to map coordinates in the background.
+    void this.geo.ensureCoords(id).catch(() => undefined);
     return { projectId: id, state };
   }
 
@@ -81,12 +85,23 @@ export class ProjectsService {
     if (!this.db.state.projects.some((p) => p.id === id)) {
       throw new NotFoundException(`No project ${id}`);
     }
-    return this.db.mutate((s) => ({
+    // A changed address invalidates the geocode; re-resolve in the background.
+    const reGeocode = patch.address !== undefined;
+    const state = this.db.mutate((s) => ({
       ...s,
       projects: s.projects.map((p) =>
-        p.id === id ? { ...p, ...patch, updatedAt: nowIso() } : p,
+        p.id === id
+          ? {
+              ...p,
+              ...patch,
+              ...(reGeocode ? { latitude: undefined, longitude: undefined } : {}),
+              updatedAt: nowIso(),
+            }
+          : p,
       ),
     }));
+    if (reGeocode) void this.geo.ensureCoords(id).catch(() => undefined);
+    return state;
   }
 
   setStatus(id: string, status: ProjectStatus): DbState {

@@ -29,6 +29,7 @@ const copySchema = z.object({
   portal: z.string().min(1),
   socialCaptions: z.string().min(1),
   email: z.string().min(1),
+  location: z.string().optional(),
 });
 
 /** Pulls a SeedCopy out of a model reply; null when it doesn't parse. */
@@ -76,7 +77,8 @@ Reply with ONLY a JSON object, no prose, with exactly these string fields:
 - "highlights": bullet points, one per line, each starting with "• "
 - "portal": a portal-ready listing: UPPERCASE headline line with type, area and price, a specs line, then the standard description, ending "Viewing strictly by appointment."
 - "socialCaptions": an Instagram caption, 2-3 short paragraphs with a call to action
-- "email": a short new-instruction email to an applicant, starting "Subject: "`;
+- "email": a short new-instruction email to an applicant, starting "Subject: "
+- "location": 2-3 factual sentences about the property's area and setting, drawn from the address (district, town, what the location offers). No invented landmarks or distances.`;
 
 /**
  * Asks the model for the copy. Returns null on any failure so the template

@@ -1,8 +1,9 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookOpen, Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/framekey/empty-state";
+import { OsmMap } from "@/components/framekey/osm-map";
 import { ProjectShell } from "@/components/framekey/project-shell";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -61,6 +62,7 @@ export default function BrochurePage() {
 
         return (
           <div className="grid gap-6 lg:grid-cols-[170px_minmax(0,1fr)_260px]">
+            <EnsureGeocode project={project} />
             {/* Page thumbnails */}
             <nav className="flex gap-3 overflow-x-auto lg:flex-col lg:overflow-visible fk-scroll-x">
               {pages.map((page, i) => (
@@ -244,6 +246,20 @@ export default function BrochurePage() {
 }
 
 /**
+ * Fires one geocode request for a project whose address hasn't been located
+ * yet, so the location page's map fills in on its own.
+ */
+function EnsureGeocode({ project }: { project: Project }) {
+  const geocodeProject = useFrameKey((s) => s.geocodeProject);
+  const missing = project.latitude === undefined && !!project.address;
+  useEffect(() => {
+    if (missing) geocodeProject(project.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.id, missing]);
+  return null;
+}
+
+/**
  * An HTML stand-in for a brochure page.
  *
  * Not a PDF renderer — the point is to show the user what pages exist, what is
@@ -362,12 +378,30 @@ function PagePreview({
 
       {page.kind === "location" && (
         <>
-          <p className="mt-[4%] text-ink-muted">{project.address}</p>
-          <div className="mt-[4%] flex-1 border border-hairline bg-canvas p-[4%] text-ink-muted">
-            <div>{project.bedrooms} bedrooms</div>
-            <div>{project.bathrooms} bathrooms</div>
+          <p className="mt-[3%] font-medium">{project.address || project.name}</p>
+          <p className="mt-[3%] leading-relaxed text-ink-muted">
+            {page.text ??
+              "The immediate area offers local amenities and transport connections — ask the agent for a detailed area guide."}
+          </p>
+          {project.latitude !== undefined &&
+          project.longitude !== undefined &&
+          !compact ? (
+            <OsmMap
+              lat={project.latitude}
+              lon={project.longitude}
+              className="mt-[4%] min-h-0 flex-1"
+            />
+          ) : (
+            <div className="mt-[4%] flex min-h-0 flex-1 items-center justify-center border border-hairline bg-canvas text-ink-faint">
+              {compact ? "Map" : "Map appears once the address is located"}
+            </div>
+          )}
+          <div className="mt-[3%] flex flex-wrap gap-x-[6%] gap-y-[1%] text-ink-muted">
+            <span>{formatProjectPrice(project)}</span>
+            <span>{project.bedrooms} bed</span>
+            <span>{project.bathrooms} bath</span>
             {project.floorAreaSqFt > 0 && (
-              <div>{formatArea(project.floorAreaSqFt)}</div>
+              <span>{formatArea(project.floorAreaSqFt)}</span>
             )}
           </div>
         </>

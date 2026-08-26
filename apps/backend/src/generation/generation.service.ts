@@ -132,7 +132,7 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
         if (project.outputs.includes("brochure")) {
           brochures = [
             ...brochures.filter((b) => b.projectId !== project.id),
-            composeBrochure(project, nextPhotos),
+            composeBrochure(project, nextPhotos, llmCopy),
           ];
         }
 
