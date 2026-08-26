@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Post } from "@nestjs/common";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth.options";
 import { BillingService } from "./billing.service";
@@ -16,8 +16,12 @@ export class BillingController {
   }
 
   @Post("checkout")
-  checkout(@CurrentUser() user: AuthUser, @Body() body: { pack: string }) {
-    return this.billing.createCheckout(user.userId, body.pack);
+  checkout(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { pack: string },
+    @Headers("origin") origin?: string,
+  ) {
+    return this.billing.createCheckout(user.userId, body.pack, origin);
   }
 
   @Post("confirm")

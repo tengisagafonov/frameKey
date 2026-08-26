@@ -73,6 +73,21 @@ describe("BillingService", () => {
     await expect(service.createCheckout("user-1", "mega")).rejects.toMatchObject({ status: 400 });
   });
 
+  it("sends the buyer back to the localhost origin they bought from", async () => {
+    process.env.STRIPE_PRICE_STARTER = "price_starter_test";
+    await service.createCheckout("user-1", "starter", "http://localhost:5174");
+    expect(fake.created[0].success_url).toBe(
+      "http://localhost:5174/billing/success?session_id={CHECKOUT_SESSION_ID}",
+    );
+    expect(fake.created[0].cancel_url).toBe("http://localhost:5174/billing");
+  });
+
+  it("falls back to the configured frontend for a non-localhost origin", async () => {
+    process.env.STRIPE_PRICE_STARTER = "price_starter_test";
+    await service.createCheckout("user-1", "starter", "https://evil.example.com");
+    expect(fake.created[0].success_url).toContain("http://localhost:5173/billing/success");
+  });
+
   it("confirm grants credits exactly once per session", async () => {
     expect((await service.confirm("user-1", "cs_test_1")).credits).toBe(7);
     expect((await service.confirm("user-1", "cs_test_1")).credits).toBe(7);

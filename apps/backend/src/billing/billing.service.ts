@@ -61,13 +61,23 @@ export class BillingService {
     return CREDIT_PACKS;
   }
 
-  async createCheckout(userId: string, packKey: string): Promise<{ url: string }> {
+  async createCheckout(
+    userId: string,
+    packKey: string,
+    requestOrigin?: string,
+  ): Promise<{ url: string }> {
     const stripe = this.requireStripe();
     const pack = packByKey(packKey);
     if (!pack) throw new BadRequestException(`Unknown pack ${packKey}`);
     const price = priceIdFor(pack.key);
     if (!price) throw new ServiceUnavailableException("Billing is not configured");
-    const origin = process.env.FRONTEND_URL ?? "http://localhost:5173";
+    // Send the buyer back to the origin they bought from (the app may be
+    // served on several local ports); anything unrecognised falls back to
+    // the configured frontend.
+    const origin =
+      requestOrigin && /^https?:\/\/localhost:\d+$/.test(requestOrigin)
+        ? requestOrigin
+        : (process.env.FRONTEND_URL ?? "http://localhost:5173");
     let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>;
     try {
       session = await stripe.checkout.sessions.create({
