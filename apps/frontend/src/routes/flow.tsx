@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   Background,
@@ -7,9 +7,9 @@ import {
   Panel,
   Position,
   ReactFlow,
+  useNodesState,
   type Edge,
   type Node,
-  type NodeChange,
   type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -175,9 +175,9 @@ function EngineNode({ data }: NodeProps<Node<EngineNodeData>>) {
 }
 
 const nodeTypes = {
-  output: OutputNode,
-  source: SourceNode,
-  engine: EngineNode,
+  output: memo(OutputNode),
+  source: memo(SourceNode),
+  engine: memo(EngineNode),
 };
 
 /* ------------------------------------------------------------------ */
@@ -199,9 +199,6 @@ export default function FlowPage() {
   const projectId = params.get("project") ?? active[0]?.id;
   const project = projects.find((p) => p.id === projectId);
 
-  // Dragged-node positions override the defaults; the graph itself stays
-  // derived from project state.
-  const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [keys, setKeys] = useState<KeysStatus | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
   const [openrouterDraft, setOpenrouterDraft] = useState("");
@@ -254,11 +251,15 @@ export default function FlowPage() {
     [navigate, project, statusFor],
   );
 
-  const { nodes, edges } = useMemo(() => {
-    const photoCount = photos.filter(
-      (p) => p.projectId === projectId && !p.hidden,
-    ).length;
+  const photoCount = photos.filter(
+    (p) => p.projectId === projectId && !p.hidden,
+  ).length;
 
+  // React Flow owns node positions (drag stays cheap); we refresh only the
+  // derived data when project state changes.
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+
+  useEffect(() => {
     const outputNode = (
       key: OutputKey,
       x: number,
@@ -266,7 +267,7 @@ export default function FlowPage() {
     ): Node<OutputNodeData> => ({
       id: key,
       type: "output",
-      position: positions[key] ?? { x, y },
+      position: { x, y },
       data: {
         label: OUTPUT_LABELS[key],
         status: statusFor(key),
@@ -275,17 +276,17 @@ export default function FlowPage() {
       },
     });
 
-    const ns: Node[] = [
+    const fresh: Node[] = [
       {
         id: "source",
         type: "source",
-        position: positions["source"] ?? { x: 0, y: 280 },
+        position: { x: 0, y: 280 },
         data: { name: project?.name ?? "Property", photoCount },
       } satisfies Node<SourceNodeData>,
       {
         id: "engine",
         type: "engine",
-        position: positions["engine"] ?? { x: 0, y: 420 },
+        position: { x: 0, y: 420 },
         data: { keys, onOpen: () => setKeysOpen(true) },
       } satisfies Node<EngineNodeData>,
       outputNode("enhanced-photos", 300, 60),
@@ -294,6 +295,16 @@ export default function FlowPage() {
       outputNode("brochure", 900, 300),
     ];
 
+    setNodes((prev) => {
+      const prevPos = new Map(prev.map((n) => [n.id, n.position]));
+      return fresh.map((n) => ({
+        ...n,
+        position: prevPos.get(n.id) ?? n.position,
+      }));
+    });
+  }, [project, photoCount, keys, statusFor, toggle, open, setNodes]);
+
+  const edges = useMemo(() => {
     const on = (key: OutputKey) => (project?.outputs.includes(key) ?? false);
     const edge = (
       id: string,
@@ -308,7 +319,7 @@ export default function FlowPage() {
       style: enabled ? undefined : { opacity: 0.25 },
     });
 
-    const es: Edge[] = [
+    return [
       edge("s-photos", "source", "enhanced-photos", on("enhanced-photos")),
       ...COPY_KEYS.map((k) => edge(`s-${k}`, "source", k, on(k))),
       ...SOCIAL_KEYS.map((k) =>
@@ -327,21 +338,7 @@ export default function FlowPage() {
         on("main-description") && on("brochure"),
       ),
     ];
-    return { nodes: ns, edges: es };
-  }, [photos, projectId, project, keys, running, statusFor, toggle, open, positions]);
-
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
-    setPositions((prev) => {
-      let next = prev;
-      for (const change of changes) {
-        if (change.type === "position" && change.position) {
-          if (next === prev) next = { ...prev };
-          next[change.id] = change.position;
-        }
-      }
-      return next;
-    });
-  }, []);
+  }, [project, running]);
 
   async function submitKeys() {
     setSavingKeys(true);
