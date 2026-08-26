@@ -1,6 +1,8 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { AI_EDIT_MODULES, type AiEditModule, type Photo } from "../shared";
 import { DbService, DbState } from "../db/db.service";
+import { RequestContext } from "../db/request-context";
+import { KeysService } from "../keys/keys.service";
 import { nowIso } from "../domain/time";
 import { photoDataUrl } from "../generation/media";
 import { StorageService } from "./storage.service";
@@ -44,10 +46,12 @@ export class PhotoAiService {
   constructor(
     private readonly db: DbService,
     private readonly storage: StorageService,
+    private readonly keys: KeysService,
   ) {}
 
-  private get falKey(): string | undefined {
-    return process.env.FAL_KEY;
+  /** The acting user's own fal key when stored, else the app default. */
+  private falKeyFor(userId?: string): string | undefined {
+    return this.keys.resolve(userId ?? RequestContext.current()?.userId, "fal");
   }
 
   private get model(): string {
@@ -88,7 +92,8 @@ export class PhotoAiService {
     token: string,
     userId: string,
   ): Promise<void> {
-    if (!this.falKey) {
+    const falKey = this.falKeyFor(userId);
+    if (!falKey) {
       throw new Error("FAL_KEY is not configured");
     }
 
@@ -100,7 +105,7 @@ export class PhotoAiService {
       : photoDataUrl(source);
     if (!imageUrl) throw new Error("Photo file is not readable");
 
-    const resultUrl = await this.falEdit(MODULE_PROMPTS[module], imageUrl);
+    const resultUrl = await this.falEdit(MODULE_PROMPTS[module], imageUrl, falKey);
     const image = await fetch(resultUrl);
     if (!image.ok) throw new Error(`Result fetch failed: ${image.status}`);
     const buffer = Buffer.from(await image.arrayBuffer());
@@ -112,11 +117,15 @@ export class PhotoAiService {
   }
 
   /** Runs one instruction edit through the fal queue and returns the image URL. */
-  private async falEdit(prompt: string, imageUrl: string): Promise<string> {
+  private async falEdit(
+    prompt: string,
+    imageUrl: string,
+    falKey: string,
+  ): Promise<string> {
     const submitted = await fetch(`https://queue.fal.run/${this.model}`, {
       method: "POST",
       headers: {
-        Authorization: `Key ${this.falKey}`,
+        Authorization: `Key ${falKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ prompt, image_urls: [imageUrl] }),
@@ -131,7 +140,7 @@ export class PhotoAiService {
       if (Date.now() > deadline) throw new Error("fal edit timed out");
       await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
       const res = await fetch(queued.status_url, {
-        headers: { Authorization: `Key ${this.falKey}` },
+        headers: { Authorization: `Key ${falKey}` },
       });
       if (!res.ok) throw new Error(`fal status failed: ${res.status}`);
       const status = (await res.json()) as { status: string };
@@ -140,7 +149,7 @@ export class PhotoAiService {
     }
 
     const res = await fetch(queued.response_url, {
-      headers: { Authorization: `Key ${this.falKey}` },
+      headers: { Authorization: `Key ${falKey}` },
     });
     if (!res.ok) throw new Error(`fal result failed: ${res.status}`);
     const body = (await res.json()) as { images?: Array<{ url: string }> };

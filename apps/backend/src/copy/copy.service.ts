@@ -1,13 +1,18 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { CopyAsset } from "../shared";
 import { DbService, DbState } from "../db/db.service";
+import { RequestContext } from "../db/request-context";
+import { KeysService } from "../keys/keys.service";
 import { composeCopyAssets } from "../domain/compose";
 import { nowIso } from "../domain/time";
 import { generateSeedCopy } from "../generation/llm-content";
 
 @Injectable()
 export class CopyService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    private readonly keys: KeysService,
+  ) {}
 
   private asset(assetId: string): CopyAsset {
     const asset = this.db.state.copyAssets.find((a) => a.id === assetId);
@@ -73,7 +78,8 @@ export class CopyService {
     const photos = this.db.state.photos.filter(
       (p) => p.projectId === project.id && !p.hidden,
     );
-    const llmCopy = (await generateSeedCopy(project, photos)) ?? undefined;
+    const apiKey = this.keys.resolve(RequestContext.current()?.userId, "openrouter");
+    const llmCopy = (await generateSeedCopy(project, photos, apiKey)) ?? undefined;
 
     const fresh = composeCopyAssets(project, nowIso(), llmCopy).find(
       (a) => a.kind === asset.kind,

@@ -24,6 +24,16 @@ export interface BillingAccount {
   purchases: BillingPurchase[];
 }
 
+/**
+ * Bring-your-own API keys. When set, generation runs on the user's own
+ * OpenRouter / fal accounts instead of the app's default keys.
+ */
+export interface UserApiKeys {
+  userId: string;
+  openrouterKey?: string;
+  falKey?: string;
+}
+
 export type ProjectStatus =
   | "draft"
   | "uploading"

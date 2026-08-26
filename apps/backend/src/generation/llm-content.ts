@@ -87,8 +87,9 @@ Reply with ONLY a JSON object, no prose, with exactly these string fields:
 export async function generateSeedCopy(
   project: Project,
   photos: Photo[],
+  apiKeyOverride?: string,
 ): Promise<SeedCopy | null> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = apiKeyOverride ?? process.env.OPENROUTER_API_KEY;
   if (!apiKey) return null;
   const model = process.env.OPENROUTER_MODEL ?? "anthropic/claude-sonnet-4.5";
 

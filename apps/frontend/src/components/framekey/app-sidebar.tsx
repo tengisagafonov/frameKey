@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import {
   CreditCard,
   Download,
+  GitBranch,
   Home,
   LayoutTemplate,
   LogOut,
@@ -26,6 +27,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: "/projects", label: "Projects", icon: Home },
+  { href: "/flow", label: "Nodes", icon: GitBranch },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/brand-kit", label: "Brand Kit", icon: Palette },
   { href: "/exports", label: "Exports", icon: Download },

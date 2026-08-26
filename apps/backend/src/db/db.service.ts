@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/commo
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type {
+  UserApiKeys,
   BillingAccount,
   BrandKit,
   BrochureDoc,
@@ -51,6 +52,7 @@ export interface DbState {
   jobs: GenerationJob[];
   brandKit: BrandKit;
   accounts: BillingAccount[];
+  userKeys: UserApiKeys[];
 }
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -121,6 +123,7 @@ function namespaceSeed(s: DbState, ns: string): DbState {
     jobs: s.jobs.map((j) => ({ ...j, id: m(j.id), projectId: m(j.projectId) })),
     // Billing accounts are keyed by userId already; no namespacing needed.
     accounts: s.accounts,
+    userKeys: s.userKeys,
   };
 }
 
@@ -134,6 +137,7 @@ function blankState(ns: string): DbState {
     exports: [],
     jobs: [],
     accounts: [],
+    userKeys: [],
     brandKit: {
       id: `bk-${ns}`,
       companyName: "",
@@ -211,6 +215,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
           ...a,
           purchases: a.purchases ?? [],
         })),
+        userKeys: parsed.userKeys ?? [],
       });
     } catch {
       this.current = this.seed();
@@ -230,6 +235,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       jobs: s.jobs,
       brandKit: s.brandKit,
       accounts: [],
+      userKeys: [],
     };
   }
 
@@ -282,6 +288,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       // Billing accounts live in the process-global file store (globalState),
       // not in per-user Supabase rows — see BillingService.
       accounts: [],
+      userKeys: [],
     };
 
     this.users.set(userId, {

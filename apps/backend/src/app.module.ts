@@ -15,6 +15,7 @@ import { DbModule } from "./db/db.module";
 import { DemoModule } from "./demo/demo.module";
 import { ExportsModule } from "./exports/exports.module";
 import { GenerationModule } from "./generation/generation.module";
+import { KeysModule } from "./keys/keys.module";
 import { PhotosModule } from "./photos/photos.module";
 import { ProjectsModule } from "./projects/projects.module";
 import { SocialModule } from "./social/social.module";
@@ -37,6 +38,7 @@ class HealthController {
     ProjectsModule,
     PhotosModule,
     GenerationModule,
+    KeysModule,
     CopyModule,
     SocialModule,
     BrochureModule,

@@ -8,6 +8,7 @@ import { computeProgress } from "../shared";
 import type { GenerationJob } from "../shared";
 import type { SeedCopy } from "../domain/copywriting";
 import { DbService, DbState } from "../db/db.service";
+import { KeysService } from "../keys/keys.service";
 import {
   composeBrochure,
   composeCopyAssets,
@@ -33,7 +34,10 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
    */
   private readonly llmRuns = new Map<string, LlmRun>();
 
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    private readonly keys: KeysService,
+  ) {}
 
   onModuleInit(): void {
     // A run that finishes while nobody is looking still settles, so the next
@@ -46,7 +50,7 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
     if (this.timer) clearInterval(this.timer);
   }
 
-  start(projectId: string): DbState {
+  start(projectId: string, userId?: string): DbState {
     if (!this.db.state.projects.some((p) => p.id === projectId)) {
       throw new NotFoundException(`No project ${projectId}`);
     }
@@ -56,13 +60,14 @@ export class GenerationService implements OnModuleInit, OnModuleDestroy {
       startedAt: nowIso(),
     };
 
-    if (process.env.OPENROUTER_API_KEY) {
+    const apiKey = this.keys.resolve(userId, "openrouter");
+    if (apiKey) {
       this.llmRuns.set(job.id, { done: false, copy: null });
       const project = this.db.state.projects.find((p) => p.id === projectId)!;
       const photos = this.db.state.photos.filter(
         (p) => p.projectId === projectId && !p.hidden,
       );
-      void generateSeedCopy(project, photos)
+      void generateSeedCopy(project, photos, apiKey)
         .catch(() => null)
         .then((copy) => this.llmRuns.set(job.id, { done: true, copy }));
     }

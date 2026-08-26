@@ -20,6 +20,6 @@ export class GenerationController {
       throw new NotFoundException(`No project ${projectId}`);
     }
     this.billing.consumeCredit(user.userId);
-    return { state: this.generation.start(projectId) };
+    return { state: this.generation.start(projectId, user.userId) };
   }
 }
