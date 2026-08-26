@@ -89,7 +89,7 @@ interface FrameKeyState extends Snapshot {
   selectCopyVariant: (assetId: string, variantId: string) => void;
   updateCopyText: (assetId: string, text: string, reason: string) => void;
   restoreCopyVersion: (assetId: string, index: number) => void;
-  regenerateCopy: (assetId: string) => void;
+  regenerateCopy: (assetId: string) => Promise<void>;
 
   /* Social */
   reorderSlides: (assetId: string, from: number, to: number) => void;
@@ -103,6 +103,10 @@ interface FrameKeyState extends Snapshot {
 
   /* Brochure */
   toggleBrochurePage: (projectId: string, pageId: string) => void;
+  regenerateBrochurePage: (
+    projectId: string,
+    pageId: string,
+  ) => Promise<boolean>;
   setBrochureTemplate: (
     projectId: string,
     template: BrochureDoc["template"],
@@ -308,8 +312,14 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
       run(apiSend("POST", `/copy/${assetId}/restore`, { index }));
     },
 
-    regenerateCopy(assetId) {
-      run(apiSend("POST", `/copy/${assetId}/regenerate`));
+    async regenerateCopy(assetId) {
+      // The rewrite goes back to the LLM and takes a while — the caller
+      // owns the loading feedback.
+      const { state } = await apiSend<{ state: Snapshot }>(
+        "POST",
+        `/copy/${assetId}/regenerate`,
+      );
+      apply(state);
     },
 
     /* --- Social ---------------------------------------------------------- */
@@ -336,6 +346,15 @@ export const useFrameKey = create<FrameKeyState>()((set, get) => {
       run(
         apiSend("POST", `/projects/${projectId}/brochure/pages/${pageId}/toggle`),
       );
+    },
+
+    async regenerateBrochurePage(projectId, pageId) {
+      const { state, changed } = await apiSend<{
+        state: Snapshot;
+        changed: boolean;
+      }>("POST", `/projects/${projectId}/brochure/pages/${pageId}/regenerate`);
+      apply(state);
+      return changed;
     },
 
     setBrochureTemplate(projectId, template) {

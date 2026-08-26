@@ -35,6 +35,7 @@ export default function BrochurePage() {
   const state = useFrameKey();
   const togglePage = useFrameKey((s) => s.toggleBrochurePage);
   const setTemplate = useFrameKey((s) => s.setBrochureTemplate);
+  const regeneratePage = useFrameKey((s) => s.regenerateBrochurePage);
   const [activePageId, setActivePageId] = useState<string | null>(null);
 
   return (
@@ -199,11 +200,18 @@ export default function BrochurePage() {
               <div className="flex flex-col gap-2">
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    toast.info(
-                      "Regenerating a page needs the generation backend.",
-                    )
-                  }
+                  disabled={!active}
+                  onClick={() => {
+                    if (!active) return;
+                    toast.promise(regeneratePage(project.id, active.id), {
+                      loading: "Re-laying the page out…",
+                      success: (changed) =>
+                        changed
+                          ? `“${active.title}” now uses different photos`
+                          : "This page has no photos to swap",
+                      error: (e: Error) => e.message,
+                    });
+                  }}
                 >
                   <RefreshCw className="size-4" aria-hidden />
                   Regenerate page
