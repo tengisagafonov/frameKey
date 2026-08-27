@@ -923,23 +923,12 @@ function NodeSettingsPanel({
     );
   } else if (node.type === "model") {
     const data = node.data as ModelNodeData;
-    const models =
-      data.kind === "text"
-        ? TEXT_MODELS
-        : data.kind === "video"
-          ? VIDEO_MODELS
-          : IMAGE_MODELS;
     const specs = MODEL_PARAMS[data.model] ?? [];
     title = modelLabel(data.model);
+    // The model itself is fixed at node creation — the panel only exposes
+    // its settings.
     body = (
       <>
-        <SettingRow label="Model">
-          <PanelSelect
-            value={data.model}
-            options={models}
-            onChange={(model) => onData({ model, params: {} })}
-          />
-        </SettingRow>
         {specs.map((spec) => (
           <SettingRow key={spec.key} label={spec.label}>
             <PanelSelect
