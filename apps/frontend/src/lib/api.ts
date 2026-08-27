@@ -7,6 +7,13 @@
 
 import { supabase } from "./supabase";
 
+/**
+ * Same-origin `/api` by default (dev proxy / Netlify redirect). Set
+ * VITE_API_BASE to a full backend URL to call it directly — the backend
+ * must allow CORS in that case.
+ */
+const API_BASE: string = import.meta.env.VITE_API_BASE ?? "/api";
+
 async function authHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
@@ -57,7 +64,7 @@ async function parse<T>(res: Response): Promise<T> {
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
-  return parse<T>(await fetch(`/api${path}`, { headers: await authHeaders() }));
+  return parse<T>(await fetch(`${API_BASE}${path}`, { headers: await authHeaders() }));
 }
 
 export async function apiSend<T>(
@@ -68,7 +75,7 @@ export async function apiSend<T>(
   const headers: Record<string, string> = await authHeaders();
   if (body !== undefined) headers["Content-Type"] = "application/json";
   return parse<T>(
-    await fetch(`/api${path}`, {
+    await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -81,7 +88,7 @@ export async function apiDownload(
   path: string,
   fallbackName: string,
 ): Promise<void> {
-  const res = await fetch(`/api${path}`, { headers: await authHeaders() });
+  const res = await fetch(`${API_BASE}${path}`, { headers: await authHeaders() });
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
     try {
@@ -105,7 +112,7 @@ export async function apiDownload(
 
 export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
   return parse<T>(
-    await fetch(`/api${path}`, {
+    await fetch(`${API_BASE}${path}`, {
       method: "POST",
       headers: await authHeaders(),
       body: form,
