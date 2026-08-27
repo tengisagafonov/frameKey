@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # ---- build: compile the backend and bundle the frontend ----
-FROM node:22-bookworm-slim AS build
+# Runs on the builder's native arch ($BUILDPLATFORM): the outputs are plain
+# JS, and native tools like esbuild crash under cross-arch emulation.
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
