@@ -3,6 +3,7 @@ import type {
   BrochureDoc,
   CopyAsset,
   ExportJob,
+  FlowGraph,
   GenerationJob,
   Photo,
   Project,
@@ -273,6 +274,25 @@ export function rowToBrandKit(r: Row): BrandKit {
   };
 }
 
+export function flowToRow(f: FlowGraph, userId: string): Row {
+  return {
+    id: f.id,
+    user_id: userId,
+    nodes: f.nodes,
+    edges: f.edges,
+    updated_at: f.updatedAt,
+  };
+}
+
+export function rowToFlow(r: Row): FlowGraph {
+  return {
+    id: r.id,
+    nodes: r.nodes ?? [],
+    edges: r.edges ?? [],
+    updatedAt: r.updated_at,
+  };
+}
+
 /** Ids per table, used to compute which rows a save must delete. */
 export interface TableIds {
   projects: string[];
@@ -282,6 +302,7 @@ export interface TableIds {
   brochures: string[];
   exports: string[];
   jobs: string[];
+  flows: string[];
 }
 
 export function collectIds(state: DbState): TableIds {
@@ -293,5 +314,6 @@ export function collectIds(state: DbState): TableIds {
     brochures: state.brochures.map((b) => b.projectId),
     exports: state.exports.map((e) => e.id),
     jobs: state.jobs.map((j) => j.id),
+    flows: state.flows.map((f) => f.id),
   };
 }

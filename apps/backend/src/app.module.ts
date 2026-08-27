@@ -17,6 +17,7 @@ import { ExportsModule } from "./exports/exports.module";
 import { GenerationModule } from "./generation/generation.module";
 import { KeysModule } from "./keys/keys.module";
 import { PhotosModule } from "./photos/photos.module";
+import { PlaygroundModule } from "./playground/playground.module";
 import { ProjectsModule } from "./projects/projects.module";
 import { SocialModule } from "./social/social.module";
 import { StateModule } from "./state/state.module";
@@ -39,6 +40,7 @@ class HealthController {
     PhotosModule,
     GenerationModule,
     KeysModule,
+    PlaygroundModule,
     CopyModule,
     SocialModule,
     BrochureModule,

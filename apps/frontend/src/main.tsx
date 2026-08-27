@@ -8,7 +8,7 @@ import BillingPage from "@/routes/billing";
 import BillingSuccessPage from "@/routes/billing-success";
 import BrandKitPage from "@/routes/brand-kit";
 import ExportsPage from "@/routes/exports";
-import FlowPage from "@/routes/flow";
+import FlowProPage from "@/routes/flow-pro";
 import HomePage from "@/routes/home";
 import KitchenSinkPage from "@/routes/kitchen-sink";
 import LoginPage from "@/routes/login";
@@ -72,7 +72,8 @@ const router = createBrowserRouter([
       { path: "/projects/:id/social", element: <ProjectSocialPage /> },
       { path: "/projects/:id/brochure", element: <ProjectBrochurePage /> },
       { path: "/projects/:id/exports", element: <ProjectExportsPage /> },
-      { path: "/flow", element: <FlowPage /> },
+      { path: "/flow", element: <FlowProPage /> },
+      { path: "/flow/pro", element: <Navigate to="/flow" replace /> },
       { path: "/templates", element: <TemplatesPage /> },
       { path: "/exports", element: <ExportsPage /> },
       { path: "/brand-kit", element: <BrandKitPage /> },

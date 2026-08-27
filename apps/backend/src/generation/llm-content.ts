@@ -32,6 +32,15 @@ const copySchema = z.object({
   location: z.string().optional(),
 });
 
+/** The project's chosen copywriting model, else the env/app default. */
+export function resolveTextModel(project: Project): string {
+  return (
+    project.models?.text ??
+    process.env.OPENROUTER_MODEL ??
+    "anthropic/claude-sonnet-4.5"
+  );
+}
+
 /** Pulls a SeedCopy out of a model reply; null when it doesn't parse. */
 export function parseSeedCopy(text: string, agentNotes: string): SeedCopy | null {
   const start = text.indexOf("{");
@@ -91,7 +100,7 @@ export async function generateSeedCopy(
 ): Promise<SeedCopy | null> {
   const apiKey = apiKeyOverride ?? process.env.OPENROUTER_API_KEY;
   if (!apiKey) return null;
-  const model = process.env.OPENROUTER_MODEL ?? "anthropic/claude-sonnet-4.5";
+  const model = resolveTextModel(project);
 
   // Local files are inlined as data URLs; Storage photos are already https
   // links the model can fetch directly.

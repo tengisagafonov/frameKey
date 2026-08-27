@@ -6,6 +6,34 @@
  * laid out, the brochure, and the exports.
  */
 
+/* -------------------------------------------------------------------------- */
+/* Flow canvas (Nodes Pro)                                                     */
+/* -------------------------------------------------------------------------- */
+
+/** One node of the saved canvas; `data` is stored verbatim as jsonb. */
+export interface FlowNode {
+  id: string;
+  type: string;
+  position: { x: number; y: number };
+  data: Record<string, unknown>;
+}
+
+export interface FlowEdge {
+  id: string;
+  source: string;
+  sourceHandle?: string | null;
+  target: string;
+  targetHandle?: string | null;
+}
+
+/** The saved node canvas — one graph per user. */
+export interface FlowGraph {
+  id: string;
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+  updatedAt: string;
+}
+
 export type ProjectStatus =
   | "draft"
   | "uploading"
@@ -379,6 +407,12 @@ export interface ProjectSettings {
   brandKitId: string;
 }
 
+/** Model overrides chosen on the pro flow; absent fields use the app default. */
+export interface ProjectModels {
+  text?: string;
+  image?: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -400,6 +434,7 @@ export interface Project {
   package: OutputPackage;
   outputs: OutputKey[];
   settings: ProjectSettings;
+  models?: ProjectModels;
   createdAt: string;
   updatedAt: string;
 }

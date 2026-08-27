@@ -34,6 +34,11 @@ const MODULE_PROMPTS: Record<AiEditModule, string> = {
 const POLL_INTERVAL_MS = 2_000;
 const TIMEOUT_MS = 120_000;
 
+/** The chosen fal edit model, else the env/app default. */
+export function resolveEditModel(override: string | undefined): string {
+  return override ?? process.env.FAL_EDIT_MODEL ?? "fal-ai/nano-banana/edit";
+}
+
 interface QueueSubmission {
   status_url: string;
   response_url: string;
@@ -54,8 +59,10 @@ export class PhotoAiService {
     return this.keys.resolve(userId ?? RequestContext.current()?.userId, "fal");
   }
 
-  private get model(): string {
-    return process.env.FAL_EDIT_MODEL ?? "fal-ai/nano-banana/edit";
+  /** The project's chosen edit model for this photo, else the env/app default. */
+  private modelFor(photo: Photo): string {
+    const project = this.db.state.projects.find((p) => p.id === photo.projectId);
+    return resolveEditModel(project?.models?.image);
   }
 
   /**
@@ -105,7 +112,12 @@ export class PhotoAiService {
       : photoDataUrl(source);
     if (!imageUrl) throw new Error("Photo file is not readable");
 
-    const resultUrl = await this.falEdit(MODULE_PROMPTS[module], imageUrl, falKey);
+    const resultUrl = await this.falEdit(
+      MODULE_PROMPTS[module],
+      imageUrl,
+      falKey,
+      this.modelFor(photo),
+    );
     const image = await fetch(resultUrl);
     if (!image.ok) throw new Error(`Result fetch failed: ${image.status}`);
     const buffer = Buffer.from(await image.arrayBuffer());
@@ -121,8 +133,9 @@ export class PhotoAiService {
     prompt: string,
     imageUrl: string,
     falKey: string,
+    model: string,
   ): Promise<string> {
-    const submitted = await fetch(`https://queue.fal.run/${this.model}`, {
+    const submitted = await fetch(`https://queue.fal.run/${model}`, {
       method: "POST",
       headers: {
         Authorization: `Key ${falKey}`,

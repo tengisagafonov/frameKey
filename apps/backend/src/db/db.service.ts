@@ -8,6 +8,7 @@ import type {
   BrochureDoc,
   CopyAsset,
   ExportJob,
+  FlowGraph,
   GenerationJob,
   Photo,
   Project,
@@ -21,6 +22,7 @@ import {
   collectIds,
   copyToRow,
   exportToRow,
+  flowToRow,
   jobToRow,
   photoToRow,
   projectToRow,
@@ -28,6 +30,7 @@ import {
   rowToBrochure,
   rowToCopy,
   rowToExport,
+  rowToFlow,
   rowToJob,
   rowToPhoto,
   rowToProject,
@@ -50,6 +53,7 @@ export interface DbState {
   brochures: BrochureDoc[];
   exports: ExportJob[];
   jobs: GenerationJob[];
+  flows: FlowGraph[];
   brandKit: BrandKit;
   accounts: BillingAccount[];
   userKeys: UserApiKeys[];
@@ -65,6 +69,7 @@ const RETRY_MS = 5_000;
 function normalize(state: DbState): DbState {
   return {
     ...state,
+    flows: state.flows ?? [],
     photos: (state.photos ?? []).map((p, i) => ({
       ...p,
       name: p.name ?? p.originalUrl?.split("/").pop() ?? `photo-${i + 1}`,
@@ -121,6 +126,7 @@ function namespaceSeed(s: DbState, ns: string): DbState {
       shareToken: m(e.shareToken),
     })),
     jobs: s.jobs.map((j) => ({ ...j, id: m(j.id), projectId: m(j.projectId) })),
+    flows: s.flows.map((f) => ({ ...f, id: m(f.id) })),
     // Billing accounts are keyed by userId already; no namespacing needed.
     accounts: s.accounts,
     userKeys: s.userKeys,
@@ -136,6 +142,7 @@ function blankState(ns: string): DbState {
     brochures: [],
     exports: [],
     jobs: [],
+    flows: [],
     accounts: [],
     userKeys: [],
     brandKit: {
@@ -233,6 +240,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       brochures: s.brochures,
       exports: s.exports,
       jobs: s.jobs,
+      flows: [],
       brandKit: s.brandKit,
       accounts: [],
       userKeys: [],
@@ -263,7 +271,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async loadUser(userId: string, token: string): Promise<void> {
-    const [projects, photos, copyAssets, socialAssets, brochures, exports_, jobs, kits] =
+    const [projects, photos, copyAssets, socialAssets, brochures, exports_, jobs, kits, flows] =
       await Promise.all([
         restSelect<Record<string, unknown>>(token, "projects"),
         restSelect<Record<string, unknown>>(token, "photos"),
@@ -273,6 +281,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
         restSelect<Record<string, unknown>>(token, "export_jobs"),
         restSelect<Record<string, unknown>>(token, "generation_jobs"),
         restSelect<Record<string, unknown>>(token, "brand_kits"),
+        restSelect<Record<string, unknown>>(token, "flows"),
       ]);
 
     const ns = userId.slice(0, 8);
@@ -284,6 +293,7 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       brochures: brochures.map(rowToBrochure),
       exports: exports_.map(rowToExport),
       jobs: jobs.map(rowToJob),
+      flows: flows.map(rowToFlow),
       brandKit: kits.length > 0 ? rowToBrandKit(kits[0]) : blankState(ns).brandKit,
       // Billing accounts live in the process-global file store (globalState),
       // not in per-user Supabase rows — see BillingService.
@@ -393,10 +403,12 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
       await restUpsert(token, "export_jobs", state.exports.map(exportToRow));
       await restUpsert(token, "generation_jobs", state.jobs.map(jobToRow));
       await restUpsert(token, "brand_kits", [brandKitToRow(state.brandKit, userId)], "user_id");
+      await restUpsert(token, "flows", state.flows.map((f) => flowToRow(f, userId)), "user_id");
 
       // Children before parents so nothing ever references a removed row.
       const gone = (prev: string[], now: string[]) =>
         prev.filter((id) => !now.includes(id));
+      await restDelete(token, "flows", "id", gone(savedIds.flows, ids.flows));
       await restDelete(token, "generation_jobs", "id", gone(savedIds.jobs, ids.jobs));
       await restDelete(token, "export_jobs", "id", gone(savedIds.exports, ids.exports));
       await restDelete(token, "brochures", "project_id", gone(savedIds.brochures, ids.brochures));
