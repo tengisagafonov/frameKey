@@ -1,0 +1,30 @@
+# Netlify deploys the frontend SPA; the NestJS backend runs elsewhere
+# (Railway / Fly / Render / a VPS) and is reached through the /api proxy
+# redirect below, so the browser stays same-origin and no CORS is needed.
+#
+# Required environment variables (Site settings → Environment variables):
+#   VITE_SUPABASE_URL              — your Supabase project URL
+#   VITE_SUPABASE_PUBLISHABLE_KEY  — the publishable (anon) key
+#
+# Optional:
+#   VITE_API_BASE — full backend URL (e.g. https://api.example.com/api) to
+#   call it directly instead of the proxy redirect; the backend then needs
+#   CORS enabled.
+
+[build]
+  command = "npm run build --workspace apps/frontend"
+  publish = "apps/frontend/dist"
+
+# Point this at your deployed backend before going live. Requests keep the
+# /api prefix — the backend serves everything under /api already.
+[[redirects]]
+  from = "/api/*"
+  to = "https://YOUR-BACKEND-HOST/api/:splat"
+  status = 200
+  force = true
+
+# SPA fallback: client-side routes all resolve to index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

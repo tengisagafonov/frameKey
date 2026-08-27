@@ -1,0 +1,25 @@
+# FrameKey behind the VPS-wide traefik. Before the first `docker compose up`:
+#   1. Put the backend env vars in apps/backend/.env (never committed).
+#   2. Check the traefik app's own compose for the real network name and
+#      certresolver name, and adjust the two marked lines if they differ.
+services:
+  framekey:
+    build: .
+    restart: unless-stopped
+    env_file: apps/backend/.env
+    volumes:
+      - framekey-data:/app/apps/backend/data
+    networks: [traefik]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.framekey.rule=Host(`srv1681126.hstgr.cloud`)
+      - traefik.http.routers.framekey.entrypoints=websecure
+      - traefik.http.routers.framekey.tls.certresolver=letsencrypt # ← check
+      - traefik.http.services.framekey.loadbalancer.server.port=3001
+
+volumes:
+  framekey-data:
+
+networks:
+  traefik: # ← check
+    external: true
